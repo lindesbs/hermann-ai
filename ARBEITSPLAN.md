@@ -118,14 +118,14 @@ Langzeitgedächtnis: Hermann merkt sich Fakten, Vorlieben und Entscheidungen –
 **Abnahme:** H-002, H-003.
 
 ### Phase 3 – Nextcloud-Anbindung (ca. 3 Wochen)
-- [ ] `Connection`-Tabelle, Verschlüsselung und CLI `hermann connection …` (siehe 1b) – wird von Phase 5 wiederverwendet.
-- [ ] `integrations/nextcloud/`: CalDAV (Kalender + VTODO), CardDAV, WebDAV; Zugang über `Connection`.
-- [ ] Personal Agent mit Tools: Termine lesen/anlegen, Aufgaben lesen/anlegen/ändern, Kontakte lesen.
-- [ ] Schreibende Tools laufen über Approval.
-- [ ] API: `GET/POST /tasks`; Tages-/Wochenübersicht als Agent-Funktion.
-- [ ] Integrationstests gegen Nextcloud-Testinstanz (Container).
+- [x] `Connection`-Tabelle, Verschlüsselung und CLI `hermann connection …` (siehe 1b) – wird von Phase 5 wiederverwendet.
+- [x] `integrations/nextcloud/`: CalDAV (Kalender + VTODO), CardDAV, WebDAV; Zugang über `Connection`.
+- [x] Personal Agent mit Tools: Termine lesen/anlegen, Aufgaben lesen/anlegen/ändern, Kontakte lesen.
+- [x] Schreibende Tools laufen über Approval.
+- [x] API: `GET/POST /tasks`; Tages-/Wochenübersicht als Agent-Funktion.
+- [x] Integrationstests gegen Nextcloud-Testinstanz (Container).
 
-**Abnahme:** H-004, H-005, H-006.
+**Abnahme:** H-004, H-005, H-006 – technisch erfüllt gegen Testinstanz; Test mit echter Nextcloud durch Benutzer offen. Offen: Frontend-Ansicht Aufgaben/Übersicht, wiederkehrende Termine testen, Kontaktsuche cachen.
 
 ### Phase 4 – Wissensassistent (ca. 3–4 Wochen)
 - [ ] DataSource-Registrierung (lokales Verzeichnis read-only, WebDAV-Ordner); API `GET/POST /sources`.

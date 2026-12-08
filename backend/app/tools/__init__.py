@@ -6,6 +6,7 @@
 - Jede Ausführung landet im AuditLog.
 - Tools können zusätzliche SSE-Events melden (ToolContext.events, z. B. memory_saved); der Chat sendet sie weiter.
 """
+import inspect
 import re
 import uuid
 from collections.abc import Awaitable, Callable
@@ -38,7 +39,8 @@ class ToolSpec:
     args_model: type[BaseModel]
     execute: Callable[[Any, ToolContext], Awaitable[str]]
     requires_approval: bool = False
-    summarize: Callable[[Any], str] | None = None  # lesbarer Satz für die Freigabe
+    # lesbarer Satz für die Freigabe; als async-Funktion (args, ctx) darf sie Daten nachschlagen
+    summarize: Callable[[Any], str] | Callable[[Any, "ToolContext"], Awaitable[str]] | None = None
 
 
 @dataclass
@@ -181,6 +183,10 @@ TOOLS: dict[str, ToolSpec] = {
     ]
 }
 
+from app.tools.nextcloud import TOOLS as NEXTCLOUD_TOOLS
+
+TOOLS.update({t.name: t for t in NEXTCLOUD_TOOLS})
+
 
 # --- Gateway ---------------------------------------------------------------------------------------------------
 
@@ -217,9 +223,15 @@ async def call_tool(
         await session.commit()
         return ToolOutcome(result, events=ctx.events)
 
+    if spec.summarize is None:
+        summary = f"{name} ausführen"
+    elif inspect.iscoroutinefunction(spec.summarize):
+        summary = await spec.summarize(args, ToolContext(session, actor, conversation_id, message_id))
+    else:
+        summary = spec.summarize(args)
     approval = Approval(
-        conversation_id=conversation_id, tool=name, args=args.model_dump(mode="json"),
-        summary=spec.summarize(args) if spec.summarize else f"{name} ausführen", status="pending",
+        conversation_id=conversation_id, tool=name, args=args.model_dump(mode="json"), summary=summary,
+        status="pending",
     )
     session.add(approval)
     await session.flush()

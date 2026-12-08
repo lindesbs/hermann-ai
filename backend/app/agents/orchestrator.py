@@ -57,6 +57,21 @@ MEMORY_RULES = (
     "Bestätige gespeicherte Informationen kurz in einem Satz."
 )
 
+NEXTCLOUD_RULES = (
+    "Kalender, Aufgaben und Kontakte des Benutzers liegen in Nextcloud. Termine liest du mit get_calendar_events, "
+    "Fragen wie „Was steht heute/morgen/diese Woche an?“ beantwortest du mit get_overview (period day oder week). "
+    "Neue Termine legst du mit create_calendar_event an, Aufgaben mit create_task; Aufgaben ändern oder als "
+    "erledigt markieren mit update_task (die UID vorher mit list_tasks ermitteln). Kontaktdaten (Telefon, E-Mail, "
+    "Adresse, Geburtstag) suchst du mit search_contacts. "
+    "Rechne relative Angaben wie „morgen“, „übermorgen“ oder „nächsten Freitag“ anhand des heutigen Datums in "
+    "konkrete Daten um und übergib sie im ISO-Format in Ortszeit ohne Zeitzone (YYYY-MM-DD oder "
+    "YYYY-MM-DDTHH:MM); im Zweifel prüfe das Datum mit get_current_datetime. Ein Termin nur mit Datum ist "
+    "ganztägig; ohne Angabe dauert ein Termin 60 Minuten. Ist Datum oder Uhrzeit unklar, frage nach. "
+    "Termine und Aufgaben, die der Benutzer eintragen lassen will, gehören in den Kalender bzw. die Aufgaben, "
+    "nicht ins Gedächtnis. Nenne Termine mit Wochentag, Datum und Uhrzeit. Meldet ein Werkzeug einen Fehler "
+    "(z. B. Nextcloud nicht erreichbar), gib die Meldung verständlich weiter und erfinde keine Termine."
+)
+
 
 def _instructions(ctx: RunContext[ChatDeps]) -> str:
     now = datetime.now(ZoneInfo("Europe/Berlin"))
@@ -65,7 +80,7 @@ def _instructions(ctx: RunContext[ChatDeps]) -> str:
         f"Heute ist {WEEKDAYS[now.weekday()]}, der {now:%d.%m.%Y}, es ist {now:%H:%M} Uhr (Europe/Berlin). "
         "Nutze die verfügbaren Werkzeuge, wenn sie helfen. Schreibende Aktionen werden dem Benutzer zur Freigabe "
         "vorgelegt; behaupte nie, eine solche Aktion sei bereits ausgeführt, solange sie nur zur Freigabe vorliegt.\n\n"
-        + MEMORY_RULES
+        + MEMORY_RULES + "\n\n" + NEXTCLOUD_RULES
     )
     if ctx.deps.memories:
         known = "\n".join(f"- [{m.id}] {m.category}: {m.title} – {m.content}" for m in ctx.deps.memories)

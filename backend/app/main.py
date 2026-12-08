@@ -1,12 +1,20 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.deps import require_token
-from app.api.routes import approvals, chat, conversations, health, memories, speech
+from app.api.routes import approvals, chat, conversations, health, memories, speech, tasks
 from app.core.config import settings
+from app.integrations.nextcloud import NextcloudError
 
 app = FastAPI(title="Hermann", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
+
+
+@app.exception_handler(NextcloudError)
+async def _nextcloud_error(request: Request, exc: NextcloudError) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, status_code=exc.status_code)
+
 
 PREFIX = "/api/v1"
 app.include_router(health.router, prefix=PREFIX, tags=["health"])  # ohne Token
@@ -16,3 +24,4 @@ app.include_router(conversations.router, prefix=PREFIX, tags=["conversations"], 
 app.include_router(approvals.router, prefix=PREFIX, tags=["approvals"], dependencies=protected)
 app.include_router(memories.router, prefix=PREFIX, tags=["memories"], dependencies=protected)
 app.include_router(speech.router, prefix=PREFIX, tags=["speech"], dependencies=protected)
+app.include_router(tasks.router, prefix=PREFIX, tags=["tasks"], dependencies=protected)

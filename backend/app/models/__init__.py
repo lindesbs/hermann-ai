@@ -85,6 +85,22 @@ class AuditLog(Base):
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("conversations.id", ondelete="SET NULL"))
 
 
+class Connection(Base):
+    """Zugang zu einem externen Dienst (ADR-0005). Verwaltung nur per CLI, Secret Fernet-verschlüsselt."""
+
+    __tablename__ = "connections"
+
+    id: Mapped[uuid.UUID] = _id()
+    type: Mapped[str] = mapped_column(String(20), index=True)  # nextcloud | github | forgejo
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    base_url: Mapped[str] = mapped_column(String(500))
+    username: Mapped[str | None] = mapped_column(String(200))
+    secret_encrypted: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _now()
+    last_check_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(20), default="unknown", server_default="unknown")  # unknown | ok | error
+
+
 EMBEDDING_DIM = 1024  # qwen3-embedding:0.6b (ADR-0002)
 
 
