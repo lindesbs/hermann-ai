@@ -23,6 +23,7 @@ export type ChatEvent =
       type: 'approval_required'
       data: { approval_id: string; tool: string; args: Record<string, unknown>; summary: string }
     }
+  | { type: 'memory_saved'; data: MemorySaved }
   | { type: 'done'; data: { message_id: string } }
   | { type: 'error'; data: { detail: string } }
 
@@ -70,6 +71,62 @@ export interface Transcription {
 export interface Voice {
   id: string
   default?: boolean
+}
+
+// ---- Memory (Phase 1b) ----
+/** Fixed categories (ADR-0004); array order = display order. */
+export const MEMORY_CATEGORIES = ['Person', 'Projekt', 'Vorliebe', 'Fakt', 'Entscheidung', 'Termin/Routine', 'Sonstiges'] as const
+export type MemoryCategory = (typeof MEMORY_CATEGORIES)[number]
+
+export interface Memory {
+  id: string
+  category: MemoryCategory
+  title: string
+  content: string
+  tags: string[]
+  source: 'conversation' | 'manual'
+  conversation_id: string | null
+  created_at: string
+  updated_at: string
+  /** Only present when listing with `q` (relevance 0–1). */
+  score?: number
+}
+
+export interface MemoryInput {
+  category: MemoryCategory
+  title: string
+  content: string
+  tags?: string[]
+}
+
+export interface MemoryFilter {
+  category?: MemoryCategory | ''
+  tag?: string
+  q?: string
+}
+
+export interface CategoryCount {
+  id: MemoryCategory
+  count: number
+}
+
+export interface MemorySaved {
+  id: string
+  category: MemoryCategory
+  title: string
+  action: 'created' | 'updated'
+}
+
+export type ExportFormat = 'md' | 'json'
+
+/** `?category=…&tag=…&q=…` with empty values left out ("" when nothing is set). */
+export function memoryQuery(f: MemoryFilter = {}): string {
+  const p = new URLSearchParams()
+  if (f.category) p.set('category', f.category)
+  if (f.tag?.trim()) p.set('tag', f.tag.trim())
+  if (f.q?.trim()) p.set('q', f.q.trim())
+  const s = p.toString()
+  return s ? `?${s}` : ''
 }
 
 // ---- Client ----
@@ -136,4 +193,16 @@ export const api = {
   synthesize: async (text: string, voice?: string, signal?: AbortSignal): Promise<Blob> =>
     (await call('/speech/synthesize', { ...post(voice ? { text, voice } : { text }), signal })).blob(),
   voices: () => json<Voice[]>('/speech/voices'),
+
+  listMemories: (filter?: MemoryFilter) => json<Memory[]>(`/memories${memoryQuery(filter)}`),
+  memoryCategories: () => json<CategoryCount[]>('/memories/categories'),
+  getMemory: (id: string) => json<Memory>(`/memories/${encodeURIComponent(id)}`),
+  createMemory: (input: MemoryInput) => json<Memory>('/memories', post(input)),
+  updateMemory: (id: string, patch: Partial<MemoryInput>) =>
+    json<Memory>(`/memories/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  deleteMemory: async (id: string): Promise<void> => {
+    await call(`/memories/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  exportMemories: async (format: ExportFormat): Promise<Blob> =>
+    (await call(`/memories/export?format=${format}`)).blob(),
 }

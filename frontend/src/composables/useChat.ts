@@ -5,6 +5,7 @@ import {
   type Approval,
   type ApprovalStatus,
   type ConversationSummary,
+  type MemorySaved,
   type Message,
   type Mode,
   type Role,
@@ -15,6 +16,7 @@ import { streamChat } from '../services/sse'
 export type ChatItem =
   | { kind: 'message'; key: string; role: Role; content: string; source: Source | null; streaming?: boolean }
   | { kind: 'tool_call'; key: string; name: string; args: Record<string, unknown> }
+  | ({ kind: 'memory'; key: string } & MemorySaved)
   | {
       kind: 'approval'
       key: string
@@ -162,6 +164,10 @@ async function send(text: string, source: Source = 'text'): Promise<string | nul
             status: 'pending',
           })
           void refreshPending()
+          break
+        case 'memory_saved':
+          // Small note only; does not split the answer text that may still be streaming.
+          items.value.push({ kind: 'memory', key: key(), ...ev.data })
           break
         case 'done':
           completed = true

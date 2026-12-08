@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import TokenDialog from './components/TokenDialog.vue'
 import VoiceSettings from './components/VoiceSettings.vue'
 import { useChat } from './composables/useChat'
@@ -10,6 +11,8 @@ const { pending, refreshConversations, refreshPending } = useChat()
 const { loadVoices } = useVoice()
 const showPending = ref(false)
 const showSettings = ref(false)
+const route = useRoute()
+const inMemory = computed(() => route.path.startsWith('/gedaechtnis'))
 
 async function loadAll() {
   if (tokenRequired.value) return
@@ -25,6 +28,12 @@ function logout() {
 <template>
   <header class="topbar">
     <h1>Hermann</h1>
+    <nav class="main-nav" aria-label="Bereiche">
+      <RouterLink to="/" :class="{ active: !inMemory }" :aria-current="!inMemory ? 'page' : undefined">Chat</RouterLink>
+      <RouterLink to="/gedaechtnis" :class="{ active: inMemory }" :aria-current="inMemory ? 'page' : undefined">
+        Gedächtnis
+      </RouterLink>
+    </nav>
     <div class="topbar-actions">
       <div class="popover-anchor">
         <button

@@ -119,6 +119,11 @@ function newChat() {
             🔧 Werkzeug <code>{{ item.name }}</code>
             <span class="args">{{ JSON.stringify(item.args) }}</span>
           </p>
+          <p v-else-if="item.kind === 'memory'" class="memory-note">
+            🧠 {{ item.action === 'updated' ? 'Aktualisiert' : 'Gemerkt' }}:
+            <RouterLink :to="`/gedaechtnis/${item.id}`">{{ item.title }}</RouterLink>
+            <span class="muted">({{ item.category }})</span>
+          </p>
           <ApprovalCard
             v-else
             :tool="item.tool"

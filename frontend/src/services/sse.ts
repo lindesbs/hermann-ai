@@ -61,7 +61,7 @@ export class SseParser {
 
 /** Turn a raw SSE message into a typed chat event (unknown events are dropped). */
 export function toChatEvent(msg: SseMessage): ChatEvent | null {
-  const known = ['conversation', 'token', 'tool_call', 'approval_required', 'done', 'error']
+  const known = ['conversation', 'token', 'tool_call', 'approval_required', 'memory_saved', 'done', 'error']
   if (!known.includes(msg.event)) return null
   try {
     return { type: msg.event, data: JSON.parse(msg.data) } as ChatEvent
