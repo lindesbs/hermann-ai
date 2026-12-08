@@ -1,0 +1,23 @@
+| Stimme | Ø RTF (kleiner = schneller) |
+|---|---|
+| de_DE-kerstin-low | 0.018 |
+| de_DE-thorsten-high | 0.099 |
+| de_DE-thorsten-medium | 0.022 |
+
+| Whisper | Ø WER | Ø WER eigene Aufnahmen | Ø RTF | VRAM MB |
+|---|---|---|---|---|
+|  ↳ de_DE-kerstin-low_2: 'Wie ist der aktuelle Entwicklungsstand von Agent Forge?' | | | | |
+|  ↳ de_DE-kerstin-low_5: 'Passe mir die wichtigsten Punkte aus dem Metvertrag zusammen.' | | | | |
+|  ↳ de_DE-thorsten-high_2: 'Wie ist der aktuelle Entwicklungsstand von Agent Forge?' | | | | |
+|  ↳ de_DE-thorsten-medium_2: 'Wie ist der aktuelle Entwicklungsstand von Agent Vorge?' | | | | |
+| small | 10.0% | – | 0.121 | 786 |
+|  ↳ de_DE-kerstin-low_2: 'wie es der aktuelle Entwicklungsstand von Agent Forge.' | | | | |
+|  ↳ de_DE-kerstin-low_3: 'welche Abhängigkeiten im Komposerprojekt sollten aktualisiert werden.' | | | | |
+|  ↳ de_DE-thorsten-high_2: 'Wie ist der aktuelle Entwicklungsstand von Agent Forge?' | | | | |
+|  ↳ de_DE-thorsten-medium_2: 'Wie ist der aktuelle Entwicklungsstand von Agent Forge?' | | | | |
+|  ↳ de_DE-thorsten-medium_5: 'Fasseln wir die wichtigsten Punkte aus dem Mietvertrag zusammen.' | | | | |
+| medium | 11.1% | – | 0.067 | 1930 |
+|  ↳ de_DE-kerstin-low_2: 'Wie ist der aktuelle Entwicklungsstand von Agen-Forge?' | | | | |
+| large-v3-turbo | 5.1% | – | 0.067 | 2090 |
+|  ↳ de_DE-thorsten-medium_2: 'Wie ist der aktuelle Entwicklungsstand von Agent Forge?' | | | | |
+| large-v3 | 5.9% | – | 0.102 | 3754 |

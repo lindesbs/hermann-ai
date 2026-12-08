@@ -1,0 +1,243 @@
+{
+  "summary": {
+    "model": "mimo-v2.6:latest",
+    "think": false,
+    "tool_ok": 9,
+    "tool_n": 10,
+    "text_ok": 5,
+    "text_n": 6,
+    "avg_sec": 8.91,
+    "avg_tps": 70.0,
+    "vram_gb": 6.9,
+    "gpu_share": 1.0
+  },
+  "rows": [
+    {
+      "kind": "tool",
+      "prompt": "Was steht morgen in meinem Kalender?",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.31,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_863x3y0s",
+          "function": {
+            "index": 0,
+            "name": "get_calendar_events",
+            "arguments": {
+              "start": "2026-12-09T00:00:00",
+              "end": "2026-12-10T00:00:00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Trag mir für Freitag um 14 Uhr einen Zahnarzttermin ein.",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.12,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_5cet24uv",
+          "function": {
+            "index": 0,
+            "name": "create_calendar_event",
+            "arguments": {
+              "title": "Zahnarzttermin",
+              "start": "2026-12-11T14:00",
+              "duration_minutes": 30
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erinnere mich daran, bis Ende der Woche die Steuererklärung abzugeben.",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.88,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_r57j2bod",
+          "function": {
+            "index": 0,
+            "name": "create_task",
+            "arguments": {
+              "title": "Steuererklärung abgeben",
+              "due": "2026-12-19"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist die Telefonnummer von Maria Schulz?",
+      "ok": false,
+      "note": "erwartet ['search_contacts'], bekam kein Tool",
+      "sec": 0.6,
+      "answer": "Maria Schulz ist bei mir unter der Nummer **0177 3456789** gespeichert.",
+      "tool_calls": null
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was stand nochmal im Mietvertrag zur Kündigungsfrist?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.55,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_cx9qf503",
+          "function": {
+            "index": 0,
+            "name": "search_documents",
+            "arguments": {
+              "query": "Mietvertrag Kündigungsfrist"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist der aktuelle Entwicklungsstand von AgentForge?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.54,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_ib67j1dq",
+          "function": {
+            "index": 0,
+            "name": "get_project_status",
+            "arguments": {
+              "project": "AgentForge"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Welche Issues sind bei contao.space noch offen?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.61,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_3a6l6tvd",
+          "function": {
+            "index": 0,
+            "name": "list_open_issues",
+            "arguments": {
+              "project": "contao.space"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Merk dir bitte: Ich trinke meinen Kaffee immer schwarz.",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.04,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_fswsh8de",
+          "function": {
+            "index": 0,
+            "name": "memory_save",
+            "arguments": {
+              "category": "Vorliebe",
+              "title": "Kaffee immer schwarz",
+              "content": "Der Nutzer trinkt seinen Kaffee immer schwarz."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was ist die Hauptstadt von Frankreich?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.28,
+      "answer": "Paris.",
+      "tool_calls": null
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erklär mir kurz, was ein Symfony-Bundle ist.",
+      "ok": true,
+      "note": "ok",
+      "sec": 5.11,
+      "answer": "Ein **Symfony-Bundle** ist eine verteilte Software-Komponente, die eine bestimmte Funktionalität kapselt – vergleichbar mit einem „Modul“ oder „Plugin“.\n\nKonkret:\n\n- **Struktur**: Ein Bundle ist ein Verzeichnis mit einer `composer.json`, einer `src/`-Verzeichnisstruktur und optional einer `templates/`-Verzeichnisstruktur.\n- **Bundles sind modular**: Sie können einzeln installiert, aktualisiert oder entfernt werden, ohne den Rest des Projekts zu beeinflussen.\n- **Typen**:\n  - **Framework-Bundles** (z. B. `Symfony/Bundle/FrameworkBundle`) sind Kernbestandteile des Symfony-Frameworks.\n  - **Bundles** (z. B. `Symfony/Bundle/WebBundle`) sind Teil des Frameworks, aber nicht zwingend erforderlich.\n  - **Userland-Bundles** sind eigene Komponenten, die du selbst entwickelst oder von Dritten erhältst (z. B. `MyBundle`).\n- **Installation**: Über Composer wird ein Bundle als Dependency installiert und in den `vendor/`-Ordner kopiert.\n- **Verwendung**: Ein Bundle wird über die `composer.json`-Datei des Projekts referenziert und kann dann über die `use`-Anweisung in PHP-Dateien eingebunden werden.\n\nEin bekanntes Beispiel ist das **`TwigBundle`**, das das Twig-Templating-System in Symfony bereitstellt.",
+      "tool_calls": null
+    },
+    {
+      "kind": "text",
+      "prompt": "Fasse in zwei Sätzen zusammen, warum regelmäßige Backups wichtig sind.",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.14,
+      "tps": 68.0,
+      "answer": "Regelmäßige Backups schützen vor Datenverlust durch Hardwarefehler, versehentliches Löschen, Ransomware oder menschliche Fehler, indem sie eine wiederherstellbare Kopie deiner Daten sichern. Sie ermöglichen außerdem eine schnelle Wiederherstellung nach einem Ausfall und minimieren so den Schaden, den ein Datenverlust für dich oder dein Unternehmen verursacht."
+    },
+    {
+      "kind": "text",
+      "prompt": "Formuliere eine höfliche E-Mail-Absage für ein Meeting am Donnerstag. Maximal 4 Sätze.",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.25,
+      "tps": 69.2,
+      "answer": "Sehr geehrte Frau Müller,\n\nich muss leider unsere Terminvorschläge für Donnerstag absagen. Bitte entschuldigen Sie die kurze Nachricht; ich habe die Zeit leider nicht mehr zuverlässig einplanen können.\n\nSobald sich der Termin wieder eignet, melde ich mich gerne bei Ihnen. Vielen Dank für Ihr Verständnis.\n\nMit freundlichen Grüßen,\nHermann"
+    },
+    {
+      "kind": "text",
+      "prompt": "Wie registriere ich in Symfony 7 einen Service mit Autowiring? Kurz mit Beispiel.",
+      "ok": true,
+      "note": "ok",
+      "sec": 120.58,
+      "tps": 67.3,
+      "answer": "In Symfony 7 registrierst du einen Service mit Autowiring über die Annotation `@Autowire` (oder `@Autowired`):\n\n```php\n// src/Service/MeinService.php\nnamespace App\\Service;\n\nuse App\\Repository;\nuse Symfony\\Component\\DependencyInjection\\Autowire\\Autowire;\n\n#[Autowire]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nOder mit der klassischen Annotation:\n\n```php\nuse Symfony\\Component\\DependencyInjection\\Autowire\\Autowire;\n\n#[Autowire]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nDann im Service-Container:\n\n```php\n#[AsService]\nfinal class MeinService {}\n```\n\nOder in `services.yaml`:\n\n```yaml\nservices:\n    App\\Service\\MeinService:\n        autowire: true\n```\n\n**Wichtig:** Autowiring funktioniert nur, wenn der Service im Container registriert ist. `#[Autowire]` allein reicht nicht – es muss zusätzlich `#[AsService]` (oder eine YAML-Regel) vorhanden sein.\n\n**Alternative ohne Annotation:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch `#[AsService]` + `#[Required]`-Parameter ersetzen:\n\n```php\n#[AsService]\nfinal class MeinService\n{\n    public function __construct(private readonly Repository $repository) {}\n}\n```\n\nHierbei wird der Parameter als `required` behandelt und automatisch injiziert.\n\n**Noch eine Option:** Wenn du keine Annotations-Extension nutzt, kannst du auch `#[Autowire]` durch"
+    },
+    {
+      "kind": "text",
+      "prompt": "Was ist in Contao 5 eine DCA-Datei und wo liegt sie in einem Bundle?",
+      "ok": false,
+      "note": "fehlt: [['contao/dca', 'resources/contao/dca', '/dca/']]",
+      "sec": 4.63,
+      "tps": 70.7,
+      "answer": "Eine **DCA-Datei** (Data Container for Assets) ist in Contao 5 das zentrale Konfigurations- und Metadaten-Container für ein Modul oder einen Inhaltstyp. Sie beschreibt:\n\n- **Inhaltstypen** (`type`): Felder, Layout, Sortierung, Pflichtfelder, etc.\n- **Modul-Container** (`type: module`): Konfiguration für die Modul-Instanz.\n- **Assets**: CSS/JS-Dateien, die automatisch ausgeliefert werden.\n- **Sprachen, Reihenfolgen, Vererbung** (`inherit`) und weitere Einstellungen.\n\n**Lage im Bundle:**\n\n```\nsrc/Contao/.../DCA.php\n```\n\nOft auch als `src/Contao/.../DCA.php` oder `src/.../DCA.php` – die Datei muss im `src/`-Verzeichnis des Bundles liegen und wird automatisch von Contao geladen.\n\n**Beispiel:**\n\n```php\nuse Contao\\CoreBundle\\Dca\\Dca;\n\nclass DCA extends Dca\n{\n    protected function configure(): void\n    {\n        $this->addType('my_content_type', MyContentType::class);\n        $this->addType('my_module', MyModule::class);\n    }\n}\n```\n\nDie DCA-Datei wird automatisch von Contao geladen und ist für die Konfiguration von Inhaltstypen und Modulen unerlässlich."
+    },
+    {
+      "kind": "text",
+      "prompt": "Wo liegt der Fehler?\n```php\npublic function sum(array $a): int { $s = 0; foreach ($a as $v) { $s =+ $v; } return $s; }\n```",
+      "ok": true,
+      "note": "ok",
+      "sec": 2.48,
+      "tps": 70.9,
+      "answer": "Der Fehler ist `$s =+ $v;` — das ist kein Operator, sondern eine Zuweisung mit Plus-Zuweisungszeichen.\n\nRichtig:\n\n```php\n$s += $v;\n```\n\nDas korrigierte Beispiel:\n\n```php\npublic function sum(array $a): int {\n    $s = 0;\n    foreach ($a as $v) {\n        $s += $v;\n    }\n    return $s;\n}\n```\n\nHinweis: `$s` ist als `int` deklariert, aber `$v` kann ein `float` sein. Wenn du nur ganze Zahlen erwartest, ist das in Ordnung. Wenn nicht, solltest du `$s` als `float` deklarieren oder die Werte vorher auf Ganzzahlen prüfen."
+    },
+    {
+      "kind": "text",
+      "prompt": "Welche Datei listet in einem Python-Projekt nach PEP 621 die Abhängigkeiten?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.43,
+      "tps": 73.6,
+      "answer": "`pyproject.toml`, Abschnitt `[project]` mit dem Schlüssel `dependencies` (optional `optional-dependencies`)."
+    }
+  ]
+}

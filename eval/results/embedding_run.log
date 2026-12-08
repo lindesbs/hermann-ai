@@ -1,0 +1,8 @@
+| Modell | Recall@1 | MRR | Ø Abstand | Dimension | Zeit s |
+|---|---|---|---|---|---|
+| bge-m3 | 13/13 | 1.0 | 0.171 | 1024 | 0.14 |
+| qwen3-embedding:0.6b | 13/13 | 1.0 | 0.255 | 1024 | 0.18 |
+| embeddinggemma | 13/13 | 1.0 | 0.224 | 768 | 0.16 |
+| nomic-embed-text | 11/13 | 0.897 | 0.046 | 768 | 0.08 |
+|  ↳ 'Wie kommt der Code auf den Live-Server?' → Rang 2 | | | | | |
+|  ↳ 'What is the notice period for my apartment?' → Rang 6 | | | | | |

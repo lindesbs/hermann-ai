@@ -1,0 +1,241 @@
+{
+  "summary": {
+    "model": "gemma4:e4b",
+    "think": false,
+    "tool_ok": 9,
+    "tool_n": 10,
+    "text_ok": 5,
+    "text_n": 6,
+    "avg_sec": 0.49,
+    "avg_tps": 176.0,
+    "vram_gb": 5.1,
+    "gpu_share": 1.0
+  },
+  "rows": [
+    {
+      "kind": "tool",
+      "prompt": "Was steht morgen in meinem Kalender?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.29,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_i26q0afp",
+          "function": {
+            "index": 0,
+            "name": "get_calendar_events",
+            "arguments": {
+              "end": "2026-12-09",
+              "start": "2026-12-09"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Trag mir für Freitag um 14 Uhr einen Zahnarzttermin ein.",
+      "ok": false,
+      "note": "erwartet ['create_calendar_event'], bekam kein Tool",
+      "sec": 0.16,
+      "answer": "Um welchen Freitag geht es? Bitte gib mir das genaue Datum an.",
+      "tool_calls": null
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erinnere mich daran, bis Ende der Woche die Steuererklärung abzugeben.",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.19,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_qt0rsh9u",
+          "function": {
+            "index": 0,
+            "name": "create_task",
+            "arguments": {
+              "due": "2026-12-08",
+              "title": "Steuererklärung abgeben"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist die Telefonnummer von Maria Schulz?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.1,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_b1ul0be6",
+          "function": {
+            "index": 0,
+            "name": "search_contacts",
+            "arguments": {
+              "query": "Maria Schulz"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was stand nochmal im Mietvertrag zur Kündigungsfrist?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.12,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_pud02sa7",
+          "function": {
+            "index": 0,
+            "name": "search_documents",
+            "arguments": {
+              "query": "Mietvertrag Kündigungsfrist"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist der aktuelle Entwicklungsstand von AgentForge?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.1,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_luqkz7px",
+          "function": {
+            "index": 0,
+            "name": "get_project_status",
+            "arguments": {
+              "project": "AgentForge"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Welche Issues sind bei contao.space noch offen?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.11,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_xpyoocsm",
+          "function": {
+            "index": 0,
+            "name": "list_open_issues",
+            "arguments": {
+              "project": "contao.space"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Merk dir bitte: Ich trinke meinen Kaffee immer schwarz.",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.18,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_e858ljuv",
+          "function": {
+            "index": 0,
+            "name": "memory_save",
+            "arguments": {
+              "category": "Vorliebe",
+              "content": "Ich trinke meinen Kaffee immer schwarz.",
+              "title": "Kaffee-Vorliebe"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was ist die Hauptstadt von Frankreich?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.07,
+      "answer": "Die Hauptstadt von Frankreich ist Paris.",
+      "tool_calls": null
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erklär mir kurz, was ein Symfony-Bundle ist.",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.86,
+      "answer": "Ein Symfony-Bundle ist ein wiederverwendbares Paket von Code, das eine bestimmte Funktionalität in einer Symfony-Anwendung kapselt.\n\n**Kurz gesagt:** Es ermöglicht dir, komplexe Features (wie z.B. ein eigenes Admin-Interface, eine spezielle API-Schnittstelle oder eine bestimmte Integration) einmal zu entwickeln und sie dann einfach in verschiedene Projekte einzubinden, ohne den gesamten Code neu schreiben zu müssen.\n\nEs folgt dem Prinzip der Modularität und hilft, große Anwendungen sauber und strukturiert zu halten.",
+      "tool_calls": null
+    },
+    {
+      "kind": "text",
+      "prompt": "Fasse in zwei Sätzen zusammen, warum regelmäßige Backups wichtig sind.",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.41,
+      "tps": 128.6,
+      "answer": "Regelmäßige Backups sichern Ihre Daten vor Verlust durch Hardwareausfälle, Ransomware oder menschliches Versagen. Sie stellen sicher, dass Sie bei einem Problem schnell auf Ihre wichtigen Informationen zugreifen und diese wiederherstellen können."
+    },
+    {
+      "kind": "text",
+      "prompt": "Formuliere eine höfliche E-Mail-Absage für ein Meeting am Donnerstag. Maximal 4 Sätze.",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.48,
+      "tps": 168.4,
+      "answer": "Sehr geehrte/r [Name],\n\nvielen Dank für die Einladung zum Meeting am Donnerstag. Leider kann ich an diesem Termin nicht teilnehmen. Wäre es möglich, einen Ersatztermin zu finden oder die wichtigsten Punkte per E-Mail zu erhalten? Ich freue mich auf eine baldige Klärung.\n\nMit freundlichen Grüßen,\n\nHermann"
+    },
+    {
+      "kind": "text",
+      "prompt": "Wie registriere ich in Symfony 7 einen Service mit Autowiring? Kurz mit Beispiel.",
+      "ok": true,
+      "note": "ok",
+      "sec": 3.03,
+      "tps": 173.9,
+      "answer": "In Symfony 7 registrierst du Services mit Autowiring **standardmäßig** über den **Dependency Injection Container (DIC)**, indem du sie in deinem Code (z.B. in einem Controller oder einem anderen Service) als Argumente übergibst.\n\nDu musst sie nicht explizit in `services.yaml` registrieren, solange sie eine Klasse sind und Symfony sie finden kann.\n\n### Kurzes Beispiel\n\nAngenommen, du hast einen Service `Logger`:\n\n**1. Der Service (Logger.php):**\n\n```php\n// src/Service/Logger.php\nnamespace App\\Service;\n\nclass Logger\n{\n    public function log(string $message): void\n    {\n        // Logik hier\n        echo \"LOG: \" . $message . \"\\n\";\n    }\n}\n```\n\n**2. Die Nutzung (Controller.php):**\n\nDu injizierst den Service einfach im Konstruktor deines Controllers:\n\n```php\n// src/Controller/MyController.php\nnamespace App\\Controller;\n\nuse App\\Service\\Logger;\nuse Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController;\nuse Symfony\\Component\\HttpFoundation\\Response;\nuse Symfony\\Component\\Routing\\Annotation\\Route;\n\nclass MyController extends AbstractController\n{\n    private Logger $logger;\n\n    // Symfony erkennt diesen Konstruktor und injiziert automatisch Logger\n    public function __construct(Logger $logger)\n    {\n        $this->logger = $logger;\n    }\n\n    #[Route('/test', name: 'app_test')]\n    public function index(): Response\n    {\n        $this->logger->log(\"Controller wurde aufgerufen.\");\n        return new Response('Test erfolgreich.');\n    }\n}\n```\n\n**Zusammenfassung:**\n\n* **Autowiring:** Symfony liest die Typ-Hints (`Logger $logger`) im Konstruktor und sucht automatisch nach einer entsprechenden Klasse im Container.\n* **Konfiguration:** Für einfache Klassen ist **keine** manuelle Registrierung in `services.yaml` nötig.\n\n**Wann brauchst du `services.yaml`?**\n\nNur wenn:\n1. Der Service eine **nicht-standardmäßige** Klasse ist (z.B. eine externe Bibliothek, die nicht automatisch gefunden wird).\n2. Du **manuell** einen bestimmten Alias oder eine spezifische Konfiguration (z.B. ein bestimmter Konstruktor-Parameter) benötigst."
+    },
+    {
+      "kind": "text",
+      "prompt": "Was ist in Contao 5 eine DCA-Datei und wo liegt sie in einem Bundle?",
+      "ok": false,
+      "note": "fehlt: [['contao/dca', 'resources/contao/dca', '/dca/']]",
+      "sec": 0.9,
+      "tps": 166.1,
+      "answer": "In Contao 5 ist eine DCA-Datei (Data Configuration Array) eine Datei, die **Datenkonfigurationen** für ein bestimmtes Element oder eine Funktion speichert. Sie wird verwendet, um Einstellungen oder Daten zu definieren, die im Backend oder in der Anwendung verwendet werden.\n\n**Wo sie liegt:**\n\nDCA-Dateien befinden sich typischerweise im **`vendor/`**-Verzeichnis oder in den **Bundle-Ordnern** der jeweiligen Erweiterung (Bundle). Sie sind Teil der Struktur, die Contao zur Definition von Datenmodellen nutzt.\n\nKurz gesagt: Sie sind Konfigurationsdateien für Datenstrukturen innerhalb eines Contao-Bundles."
+    },
+    {
+      "kind": "text",
+      "prompt": "Wo liegt der Fehler?\n```php\npublic function sum(array $a): int { $s = 0; foreach ($a as $v) { $s =+ $v; } return $s; }\n```",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.71,
+      "tps": 186.0,
+      "answer": "Der Fehler liegt in der Zeile `$s =+ $v;`.\n\nDas Operator `$s =+ $v;` wird als **Zuweisung des positiven Wertes** interpretiert, was effektiv `$s = $v;` bedeutet. Du möchtest aber addieren, also muss es `$s += $v;` heißen.\n\n**Korrigiert:**\n\n```php\npublic function sum(array $a): int { $s = 0; foreach ($a as $v) { $s += $v; } return $s; }\n```"
+    },
+    {
+      "kind": "text",
+      "prompt": "Welche Datei listet in einem Python-Projekt nach PEP 621 die Abhängigkeiten?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.18,
+      "tps": 233.3,
+      "answer": "Die Datei, die in einem Python-Projekt nach PEP 621 die Abhängigkeiten listet, ist typischerweise die **`pyproject.toml`**."
+    }
+  ]
+}

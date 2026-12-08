@@ -1,0 +1,5 @@
+.venv/
+eval/.venv-speech/
+eval/models/
+eval/results/tts/
+__pycache__/

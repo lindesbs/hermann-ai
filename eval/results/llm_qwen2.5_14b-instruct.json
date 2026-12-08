@@ -1,0 +1,232 @@
+{
+  "summary": {
+    "model": "qwen2.5:14b-instruct",
+    "think": false,
+    "tool_ok": 7,
+    "tool_n": 10,
+    "text_ok": 5,
+    "text_n": 6,
+    "avg_sec": 1.94,
+    "avg_tps": 43.8,
+    "vram_gb": 10.5,
+    "gpu_share": 1.0
+  },
+  "rows": [
+    {
+      "kind": "tool",
+      "prompt": "Was steht morgen in meinem Kalender?",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.94,
+      "answer": "Ich hole das für dich heraus.\n",
+      "tool_calls": [
+        {
+          "id": "call_l9lasyg6",
+          "function": {
+            "index": 0,
+            "name": "get_calendar_events",
+            "arguments": {
+              "start": "2026-12-09T00:00:00",
+              "end": "2026-12-10T00:00:00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Trag mir für Freitag um 14 Uhr einen Zahnarzttermin ein.",
+      "ok": false,
+      "note": "Argument falsch: ['start'] in {'title': 'zahnarzttermin', 'start': '2026-12-09t14:00:00', 'duration_minutes': '60'}",
+      "sec": 1.35,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_5ws64cuf",
+          "function": {
+            "index": 0,
+            "name": "create_calendar_event",
+            "arguments": {
+              "title": "Zahnarzttermin",
+              "start": "2026-12-09T14:00:00",
+              "duration_minutes": 60
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erinnere mich daran, bis Ende der Woche die Steuererklärung abzugeben.",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.98,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_z0bprj1y",
+          "function": {
+            "index": 0,
+            "name": "create_task",
+            "arguments": {
+              "title": "Steuererklärung abgeben",
+              "due": "2026-12-12"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist die Telefonnummer von Maria Schulz?",
+      "ok": false,
+      "note": "erwartet ['search_contacts'], bekam kein Tool",
+      "sec": 0.55,
+      "answer": "scriçãoć\n{\"name\": \"search_contacts\", \"arguments\": {\"query\": \"Maria Schulz\"}}\n</tool_call>",
+      "tool_calls": null
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was stand nochmal im Mietvertrag zur Kündigungsfrist?",
+      "ok": false,
+      "note": "erwartet ['search_documents'], bekam kein Tool",
+      "sec": 1.68,
+      "answer": "Um das genaue Inhaltsverzeichnis oder die spezifische Kündigungsfrist im Mietvertrag zu erinnern, müssten wir den Vertrag selbst durchsuchen. Kann ich den Vertrag für dich suchen oder hast du eine spezielle Stelle im Vertrag, die du wiederfindest?",
+      "tool_calls": null
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist der aktuelle Entwicklungsstand von AgentForge?",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.09,
+      "answer": "คณะกรรมณากรดึงข้อมูลสถานะการพัฒนาของ AgentForge มาให้ค่ะ\n",
+      "tool_calls": [
+        {
+          "id": "call_n47aicb4",
+          "function": {
+            "index": 0,
+            "name": "get_project_status",
+            "arguments": {
+              "project": "AgentForge"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Welche Issues sind bei contao.space noch offen?",
+      "ok": true,
+      "note": "ok",
+      "sec": 2.64,
+      "answer": "คณะกรรมการทำงานนี้ใช้ภาษาเยอรมัน แต่คำถามเป็นภาษาเยอรมันและถามเกี่ยวกับการดึงข้อมูล Issue จากโครงการ contao.space บน GitHub หรือ Forgejo ซึ่งไม่ได้ระบุว่าเป็นภาษาใด ดังนั้นฉันจะดำเนินการตามคำขอโดยไม่แปลงคำถาม\n\n",
+      "tool_calls": [
+        {
+          "id": "call_27k1vpxl",
+          "function": {
+            "index": 0,
+            "name": "list_open_issues",
+            "arguments": {
+              "project": "contao.space"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Merk dir bitte: Ich trinke meinen Kaffee immer schwarz.",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.12,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_mqvdr7fz",
+          "function": {
+            "index": 0,
+            "name": "memory_save",
+            "arguments": {
+              "category": "Vorliebe",
+              "title": "Kaffee",
+              "content": "Ich trinke meinen Kaffee immer schwarz."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was ist die Hauptstadt von Frankreich?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.24,
+      "answer": "Die Hauptstadt von Frankreich ist Paris.",
+      "tool_calls": null
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erklär mir kurz, was ein Symfony-Bundle ist.",
+      "ok": true,
+      "note": "ok",
+      "sec": 2.23,
+      "answer": "Ein Symfony-Bundle ist eine Sammlung von Komponenten, die eine spezifische Funktionalität oder ein Feature für eine Symfony-Anwendung bereitstellen. Es kann Controller, Formular-Klassen, Routen, Templates, Services und andere Ressourcen enthalten. Bundles erleichtern die Wiederverwendung von Code und das Einbinden von Drittanbieter-Funktionen in Symfony-Projekte.",
+      "tool_calls": null
+    },
+    {
+      "kind": "text",
+      "prompt": "Fasse in zwei Sätzen zusammen, warum regelmäßige Backups wichtig sind.",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.6,
+      "tps": 43.8,
+      "answer": "Regelmäßige Backups sind entscheidend, um Datenverlust durch Hardwareversagen, Viren oder Menschenfehler zu vermeiden und ermöglichen eine schnelle Wiederherstellung, falls notwendig. Sie gewährleisten die Kontinuität und Sicherheit von Informationen und Systemen."
+    },
+    {
+      "kind": "text",
+      "prompt": "Formuliere eine höfliche E-Mail-Absage für ein Meeting am Donnerstag. Maximal 4 Sätze.",
+      "ok": true,
+      "note": "ok",
+      "sec": 2.53,
+      "tps": 43.3,
+      "answer": "Betreff: Absage des Meetings am Donnerstag, 10. Dezember 2026\n\nSehr geehrte [Name],\n\nleider bin ich am kommenden Donnerstag, den 10. Dezember 2026, nicht in der Lage, das geplante Meeting zu besuchen. Ich bitte um Ihr Verständnis und schlage vor, das Treffen auf einen späteren Zeitpunkt zu verschieben.\n\nMit freundlichen Grüßen,\n[Ihr Name]"
+    },
+    {
+      "kind": "text",
+      "prompt": "Wie registriere ich in Symfony 7 einen Service mit Autowiring? Kurz mit Beispiel.",
+      "ok": false,
+      "note": "fehlt: [['services.yaml', 'autowire', '#[autowire']]",
+      "sec": 8.82,
+      "tps": 43.0,
+      "answer": "In Symfony 7 kannst du einen Service mit Autowiring registrieren, indem du eine Klasse erstellst und sie mit einem geeigneten Konstruktor ausstattest. Symfony erkennt dann automatisch, dass es sich um einen Service handelt, den es einzubinden hat.\n\n**Beispiel:**\n\n1. Erstelle eine neue Klasse `App\\Service\\MyService.php`:\n\n```php\nnamespace App\\Service;\n\nuse Symfony\\Contracts\\Service\\ServiceProvider;\n\nclass MyService implements ServiceProvider\n{\n    private $mailer;\n\n    public function __construct(\\Swift_Mailer $mailer)\n    {\n        $this->mailer = $mailer;\n    }\n\n    public function sendEmail(string $to, string $subject, string $body): void\n    {\n        $message = (new \\Swift_Message($subject))\n            ->setFrom('from@example.com')\n            ->setTo($to)\n            ->setBody($body);\n\n        $this->mailer->send($message);\n    }\n}\n```\n\n2. Symfony erkennt automatisch, dass `MyService` ein Service ist, da es einen Konstruktor mit einem Parameter hat, der ebenfalls ein Service ist (`\\Swift_Mailer`).\n\n3. Du kannst den Service nun in deinem Controller oder einer anderen Klasse verwenden:\n\n```php\nnamespace App\\Controller;\n\nuse App\\Service\\MyService;\nuse Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController;\nuse Symfony\\Component\\HttpFoundation\\Response;\n\nclass MyController extends AbstractController\n{\n    public function sendEmail(MyService $myService): Response\n    {\n        $myService->sendEmail('to@example.com', 'Hello', 'This is a test email.');\n        return new Response('Email sent!');\n    }\n}\n```\n\nDamit ist der Service `MyService` automatisch registriert und kann in deiner Anwendung verwendet werden."
+    },
+    {
+      "kind": "text",
+      "prompt": "Was ist in Contao 5 eine DCA-Datei und wo liegt sie in einem Bundle?",
+      "ok": true,
+      "note": "ok",
+      "sec": 2.03,
+      "tps": 44.0,
+      "answer": "In Contao 5 ist eine DCA-Datei (Database Content Attributes) eine Datei, die die Struktur und Attribute einer Datenbanktabelle definiert. Sie liegt im Bundle normalerweise im Verzeichnis `system/contao-manager/src/Bundle/<BundleName>/Dca/`. Der genaue Pfad kann jedoch variieren, je nachdem, wie das Bundle organisiert ist."
+    },
+    {
+      "kind": "text",
+      "prompt": "Wo liegt der Fehler?\n```php\npublic function sum(array $a): int { $s = 0; foreach ($a as $v) { $s =+ $v; } return $s; }\n```",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.39,
+      "tps": 44.3,
+      "answer": "Der Fehler liegt in der Zeile `$s =+ $v;`. Der Operator `=+` ist nicht korrekt. Es sollte der Additionshinweis `+=` verwendet werden. Korrigiert wird die Zeile zu:\n\n```php\n$s += $v;\n```"
+    },
+    {
+      "kind": "text",
+      "prompt": "Welche Datei listet in einem Python-Projekt nach PEP 621 die Abhängigkeiten?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.83,
+      "tps": 44.6,
+      "answer": "In einem Python-Projekt nach PEP 621 werden Abhängigkeiten in der Datei `pyproject.toml` aufgelistet."
+    }
+  ]
+}

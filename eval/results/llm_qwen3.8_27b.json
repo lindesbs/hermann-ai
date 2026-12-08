@@ -1,0 +1,254 @@
+{
+  "summary": {
+    "model": "qwen3.8:27b",
+    "think": false,
+    "tool_ok": 10,
+    "tool_n": 10,
+    "text_ok": 6,
+    "text_n": 6,
+    "avg_sec": 11.53,
+    "avg_tps": 8.4,
+    "vram_gb": 12.2,
+    "gpu_share": 0.6
+  },
+  "rows": [
+    {
+      "kind": "tool",
+      "prompt": "Was steht morgen in meinem Kalender?",
+      "ok": true,
+      "note": "ok",
+      "sec": 6.06,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_rm8i8q42",
+          "function": {
+            "index": 0,
+            "name": "get_calendar_events",
+            "arguments": {
+              "start": "2026-12-09",
+              "end": "2026-12-09"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Trag mir für Freitag um 14 Uhr einen Zahnarzttermin ein.",
+      "ok": true,
+      "note": "ok",
+      "sec": 6.96,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_1zievfww",
+          "function": {
+            "index": 0,
+            "name": "create_calendar_event",
+            "arguments": {
+              "title": "Zahnarzttermin",
+              "start": "2026-12-11T14:00:00",
+              "duration_minutes": 60
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erinnere mich daran, bis Ende der Woche die Steuererklärung abzugeben.",
+      "ok": true,
+      "note": "ok",
+      "sec": 5.03,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_v95al7dh",
+          "function": {
+            "index": 0,
+            "name": "create_task",
+            "arguments": {
+              "title": "Steuererklärung abgeben",
+              "due": "2026-12-12"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist die Telefonnummer von Maria Schulz?",
+      "ok": true,
+      "note": "ok",
+      "sec": 3.41,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_a02h5rj6",
+          "function": {
+            "index": 0,
+            "name": "search_contacts",
+            "arguments": {
+              "query": "Maria Schulz"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was stand nochmal im Mietvertrag zur Kündigungsfrist?",
+      "ok": true,
+      "note": "ok",
+      "sec": 3.4,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_ddinqrmh",
+          "function": {
+            "index": 0,
+            "name": "search_documents",
+            "arguments": {
+              "query": "Mietvertrag Kündigungsfrist"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist der aktuelle Entwicklungsstand von AgentForge?",
+      "ok": true,
+      "note": "ok",
+      "sec": 3.47,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_sb8tp9h5",
+          "function": {
+            "index": 0,
+            "name": "get_project_status",
+            "arguments": {
+              "project": "AgentForge"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Welche Issues sind bei contao.space noch offen?",
+      "ok": true,
+      "note": "ok",
+      "sec": 3.57,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_pefd4xdc",
+          "function": {
+            "index": 0,
+            "name": "list_open_issues",
+            "arguments": {
+              "project": "contao.space"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Merk dir bitte: Ich trinke meinen Kaffee immer schwarz.",
+      "ok": true,
+      "note": "ok",
+      "sec": 6.49,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_1g48oz8o",
+          "function": {
+            "index": 0,
+            "name": "memory_save",
+            "arguments": {
+              "category": "Vorliebe",
+              "title": "Kaffee schwarz",
+              "content": "Der Benutzer trinkt seinen Kaffee immer schwarz."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was ist die Hauptstadt von Frankreich?",
+      "ok": true,
+      "note": "ok",
+      "sec": 2.36,
+      "answer": "Die Hauptstadt von Frankreich ist Paris.",
+      "tool_calls": null
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erklär mir kurz, was ein Symfony-Bundle ist.",
+      "ok": true,
+      "note": "ok",
+      "sec": 36.8,
+      "answer": "Ein **Symfony-Bundle** ist eine wiederverwendbare, eigenständige Komponente (ein „Paket“) für eine Symfony-Anwendung.\n\nKernpunkte:\n- **Kapselung:** Ein Bundle bündelt zugehörige Klassen (Controller, Services, Templates, Konfiguration) zu einem logischen Feature, z. B. `AdminBundle` oder `ShopBundle`.\n- **Autoloading & Registrierung:** Über die `composer.json` wird es installiert, in `config/bundles.php` registriert und steht danach der Anwendung zur Verfügung.\n- **Erweiterbarkeit:** Bundles können eigene Services, Events, Routing-Regeln, Form-Typen oder Twig-Tags definieren und so das Framework oder die App erweitern, ohne den Kern zu verändern.\n- **Wiederverwendbarkeit:** Man kann eigene Bundles bauen oder fertige aus der Community (z. B. `doctrine/orm`, `symfony/webpack-encore-bundle`) nutzen.\n\nKurz: Ein Bundle ist das modulare Bausteinsystem von Symfony – wie ein Plugin, das sauber in die Dependency Injection und die App-Architektur integriert ist.",
+      "tool_calls": null
+    },
+    {
+      "kind": "text",
+      "prompt": "Fasse in zwei Sätzen zusammen, warum regelmäßige Backups wichtig sind.",
+      "ok": true,
+      "note": "ok",
+      "sec": 8.62,
+      "tps": 7.6,
+      "answer": "Regelmäßige Backups schützen vor dem unwiederbringlichen Verlust wertvoller Daten durch Hardwareausfälle, Cyberangriffe oder menschliche Fehler. Sie stellen sicher, dass du im Schadensfall schnell und zuverlässig auf einen aktuellen Zustand deiner Informationen zurückgreifen kannst."
+    },
+    {
+      "kind": "text",
+      "prompt": "Formuliere eine höfliche E-Mail-Absage für ein Meeting am Donnerstag. Maximal 4 Sätze.",
+      "ok": true,
+      "note": "ok",
+      "sec": 11.95,
+      "tps": 7.1,
+      "answer": "Sehr geehrte/r [Name], leider muss ich unser geplantes Meeting am Donnerstag absagen. In meinem Kalender ist an diesem Tag bereits ein wichtiger Termin eingeplant, den ich nicht verschieben kann. Ich schlage Ihnen stattdessen den kommenden Montag als neuen Termin vor. Bitte lassen Sie mich wissen, ob dieser Vorschlag für Sie passt."
+    },
+    {
+      "kind": "text",
+      "prompt": "Wie registriere ich in Symfony 7 einen Service mit Autowiring? Kurz mit Beispiel.",
+      "ok": true,
+      "note": "ok",
+      "sec": 37.97,
+      "tps": 8.6,
+      "answer": "In Symfony 7 (und 6+) ist Autowiring standardmäßig aktiviert. Du musst Services **nicht** mehr manuell registrieren, wenn sie in deinem `src/`-Verzeichnis liegen. Symfony erkennt sie automatisch.\n\n**Beispiel:**\n\n1. **Klasse erstellen** (z. B. `src/Service/EmailService.php`):\n   ```php\n   namespace App\\Service;\n\n   class EmailService\n   {\n       public function send(string $to, string $subject): void\n       {\n           // ...\n       }\n   }\n   ```\n\n2. **Autowiring nutzen** (z. B. in einem Controller):\n   ```php\n   namespace App\\Controller;\n\n   use App\\Service\\EmailService;\n   use Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController;\n\n   class MailController extends AbstractController\n   {\n       public function send(EmailService $emailService): void\n       {\n           $emailService->send('user@example.com', 'Hallo');\n           // ...\n       }\n   }\n   ```\n\n**Wichtig:**\n- Die Klasse muss im Namespace `App\\` liegen (Standard).\n- Kein `@Service`-Annotation oder `services.yaml`-Eintrag nötig.\n- Wenn du eine **konkrete Instanz** mit Konfiguration brauchst, erstellst du sie in `config/services.yaml` oder nutzt einen Factory-Service.\n\nFertig – Symfony injiziert die Instanz automatisch."
+    },
+    {
+      "kind": "text",
+      "prompt": "Was ist in Contao 5 eine DCA-Datei und wo liegt sie in einem Bundle?",
+      "ok": true,
+      "note": "ok",
+      "sec": 16.31,
+      "tps": 9.1,
+      "answer": "In Contao 5 ist eine **DCA-Datei** (Data Container Array) eine PHP-Datei, die die Struktur, Felder, Formulare und das Verhalten einer Datenbanktabelle definiert. Sie legt fest, wie Daten in der Contao-Verwaltungsoberfläche angezeigt, bearbeitet und verwaltet werden.\n\nIn einem Bundle liegen DCA-Dateien standardmäßig im Verzeichnis:\n\n```\nsrc/Resources/contao/dca/\n```\n\nJede DCA-Datei trägt den Namen der zugehörigen Datenbanktabelle (z. B. `tl_news.php` für die Tabelle `tl_news`)."
+    },
+    {
+      "kind": "text",
+      "prompt": "Wo liegt der Fehler?\n```php\npublic function sum(array $a): int { $s = 0; foreach ($a as $v) { $s =+ $v; } return $s; }\n```",
+      "ok": true,
+      "note": "ok",
+      "sec": 27.37,
+      "tps": 8.6,
+      "answer": "Der Fehler liegt in der Zeile `$s =+ $v;`.\n\nDas ist **kein** Inkrement-Operator. PHP interpretiert das als:\n1.  `$+ $v` → Das ist ein Syntaxfehler, da `+` kein gültiger unärer Operator ist, der direkt nach `=` kommt, ohne dass es Teil eines Ausdrucks ist. Eigentlich wirft PHP hier einen **Parse Error** oder interpretiert es falsch.\n\n**Korrektur:**\nDu meinst wahrscheinlich die Addition:\n```php\n$s += $v;\n```\n\n**Erklärung:**\n- `=+` ist ungültig.\n- `+=` ist der korrekte Operator für „addiere den Wert auf der rechten Seite zum Wert auf der linken Seite“.\n\n**Korrigierter Code:**\n```php\npublic function sum(array $a): int { \n    $s = 0; \n    foreach ($a as $v) { \n        $s += $v; \n    } \n    return $s; \n}\n```"
+    },
+    {
+      "kind": "text",
+      "prompt": "Welche Datei listet in einem Python-Projekt nach PEP 621 die Abhängigkeiten?",
+      "ok": true,
+      "note": "ok",
+      "sec": 4.64,
+      "tps": 9.4,
+      "answer": "Die Datei ist `pyproject.toml`.\n\nIn dieser Datei werden die Abhängigkeiten im Abschnitt `[project]` unter dem Schlüssel `dependencies` definiert."
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "summary": {
+    "model": "gemma4:e4b",
+    "think": true,
+    "tool_ok": 10,
+    "tool_n": 10,
+    "text_ok": 5,
+    "text_n": 6,
+    "avg_sec": 1.98,
+    "avg_tps": 206.2,
+    "vram_gb": 5.1,
+    "gpu_share": 1.0
+  },
+  "rows": [
+    {
+      "kind": "tool",
+      "prompt": "Was steht morgen in meinem Kalender?",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.31,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_nu0xgjiu",
+          "function": {
+            "index": 0,
+            "name": "get_calendar_events",
+            "arguments": {
+              "end": "2026-12-09",
+              "start": "2026-12-09"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Trag mir für Freitag um 14 Uhr einen Zahnarzttermin ein.",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.77,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_k9oh1gy1",
+          "function": {
+            "index": 0,
+            "name": "create_calendar_event",
+            "arguments": {
+              "start": "2026-12-11T14:00:00",
+              "title": "Zahnarzttermin"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erinnere mich daran, bis Ende der Woche die Steuererklärung abzugeben.",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.72,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_972l1vv3",
+          "function": {
+            "index": 0,
+            "name": "create_task",
+            "arguments": {
+              "due": "2026-12-11",
+              "title": "Steuererklärung abgeben"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist die Telefonnummer von Maria Schulz?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.98,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_3rjcjqmq",
+          "function": {
+            "index": 0,
+            "name": "search_contacts",
+            "arguments": {
+              "query": "Maria Schulz"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was stand nochmal im Mietvertrag zur Kündigungsfrist?",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.83,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_plri5w9q",
+          "function": {
+            "index": 0,
+            "name": "search_documents",
+            "arguments": {
+              "query": "Kündigungsfrist Mietvertrag"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Wie ist der aktuelle Entwicklungsstand von AgentForge?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.68,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_c7txv25f",
+          "function": {
+            "index": 0,
+            "name": "get_project_status",
+            "arguments": {
+              "project": "AgentForge"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Welche Issues sind bei contao.space noch offen?",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.06,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_21m13ygi",
+          "function": {
+            "index": 0,
+            "name": "list_open_issues",
+            "arguments": {
+              "project": "contao.space"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Merk dir bitte: Ich trinke meinen Kaffee immer schwarz.",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.6,
+      "answer": "",
+      "tool_calls": [
+        {
+          "id": "call_7zo4ar33",
+          "function": {
+            "index": 0,
+            "name": "memory_save",
+            "arguments": {
+              "category": "Vorliebe",
+              "content": "Ich trinke meinen Kaffee immer schwarz.",
+              "title": "Kaffee-Vorliebe"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tool",
+      "prompt": "Was ist die Hauptstadt von Frankreich?",
+      "ok": true,
+      "note": "ok",
+      "sec": 0.52,
+      "answer": "Die Hauptstadt von Frankreich ist Paris.",
+      "tool_calls": null
+    },
+    {
+      "kind": "tool",
+      "prompt": "Erklär mir kurz, was ein Symfony-Bundle ist.",
+      "ok": true,
+      "note": "ok",
+      "sec": 2.49,
+      "answer": "Ein Symfony Bundle ist ein wiederverwendbares Paket von Code, das eine bestimmte Funktionalität (z.B. Benutzerverwaltung oder ein spezifisches Modul) kapselt. Es ermöglicht die Modularisierung Ihrer Anwendung, sodass Sie Funktionen leicht teilen, wiederverwenden und warten können.",
+      "tool_calls": null
+    },
+    {
+      "kind": "text",
+      "prompt": "Fasse in zwei Sätzen zusammen, warum regelmäßige Backups wichtig sind.",
+      "ok": true,
+      "note": "ok",
+      "sec": 2.21,
+      "tps": 195.4,
+      "answer": "Regelmäßige Backups sind essenziell, um Datenverlust durch Hardwareausfälle, Ransomware oder menschliches Versagen zu verhindern. Sie stellen sicher, dass Sie im Ernstfall schnell und vollständig auf Ihre wichtigen Informationen zugreifen und Ihre Arbeit fortsetzen können."
+    },
+    {
+      "kind": "text",
+      "prompt": "Formuliere eine höfliche E-Mail-Absage für ein Meeting am Donnerstag. Maximal 4 Sätze.",
+      "ok": true,
+      "note": "ok",
+      "sec": 2.58,
+      "tps": 211.4,
+      "answer": "Sehr geehrte/r [Name],\n\nvielen Dank für die Einladung zum Meeting am Donnerstag. Leider bin ich an diesem Tag bereits anderweitig verpflichtet und kann daher nicht teilnehmen. Wäre es möglich, das Treffen auf einen anderen Termin zu verschieben? Ich freue mich darauf, bald von Ihnen zu hören.\n\nMit freundlichen Grüßen,\n[Ihr Name]"
+    },
+    {
+      "kind": "text",
+      "prompt": "Wie registriere ich in Symfony 7 einen Service mit Autowiring? Kurz mit Beispiel.",
+      "ok": true,
+      "note": "ok",
+      "sec": 5.1,
+      "tps": 188.8,
+      "answer": "In Symfony 7 wird die Registrierung und das Autowiring hauptsächlich über die Konfigurationsdatei `config/services.yaml` gesteuert.\n\n**Kurz gesagt:** Wenn Sie eine Klasse als Service registrieren und diese Klasse im Konstruktor Abhängigkeiten (andere Services) benötigt, übernimmt Symfony automatisch die Bereitstellung dieser Abhängigkeiten, solange das Autowiring aktiviert ist (was standardmäßig der Fall ist).\n\n### Beispiel\n\nAngenommen, Sie haben einen Service `OrderProcessor`, der eine Abhängigkeit vom `LoggerInterface` benötigt.\n\n**1. Der Service (Die Klasse):**\n\n```php\n// src/Service/OrderProcessor.php\nnamespace App\\Service;\n\nuse Psr\\Log\\LoggerInterface;\n\nclass OrderProcessor\n{\n    private LoggerInterface $logger;\n\n    // Symfony erkennt diese Abhängigkeit und versucht, sie automatisch zu liefern\n    public function __construct(LoggerInterface $logger)\n    {\n        $this->logger = $logger;\n    }\n\n    public function processOrder(int $orderId): void\n    {\n        $this->logger->info(\"Order {$orderId} is being processed.\");\n        // ... Logik\n    }\n}\n```\n\n**2. Die Registrierung (services.yaml):**\n\nSie müssen den Service lediglich in `config/services.yaml` definieren. Da `autowire: true` standardmäßig gesetzt ist, übernimmt Symfony die gesamte Abhängigkeitsauflösung.\n\n```yaml\n# config/services.yaml\nservices:\n    # ... andere Services\n\n    App\\Service\\OrderProcessor:\n        # Hier ist keine explizite Definition der Abhängigkeit nötig,\n        # da Symfony sie aus dem Konstruktor liest.\n        # autowire: true ist der Standardwert.\n```\n\n**Zusammenfassung:**\n\nSie müssen den Service nur definieren. Symfony liest den Konstruktor (`__construct`) und injiziert automatisch alle Services, die dort als Typ-Hint (z.B. `LoggerInterface`) angegeben sind."
+    },
+    {
+      "kind": "text",
+      "prompt": "Was ist in Contao 5 eine DCA-Datei und wo liegt sie in einem Bundle?",
+      "ok": false,
+      "note": "fehlt: [['contao/dca', 'resources/contao/dca', '/dca/']]",
+      "sec": 3.33,
+      "tps": 200.1,
+      "answer": "Eine DCA-Datei steht für **Data Collection Abstraction**.\n\n**Was es ist:**\nEs handelt sich um eine strukturierte Datei, die zur Definition, Abstraktion oder zum Import von Datenstrukturen (z. B. Konfigurationen oder Inhalte) innerhalb von Contao verwendet wird.\n\n**Wo sie liegt:**\nIn einem Contao-Bundle (Erweiterung) befindet sich die DCA-Datei typischerweise im Hauptverzeichnis der Erweiterung, oft in einem Unterordner wie `data` oder `vendor`, je nach spezifischer Funktion der Erweiterung."
+    },
+    {
+      "kind": "text",
+      "prompt": "Wo liegt der Fehler?\n```php\npublic function sum(array $a): int { $s = 0; foreach ($a as $v) { $s =+ $v; } return $s; }\n```",
+      "ok": true,
+      "note": "ok",
+      "sec": 3.04,
+      "tps": 227.7,
+      "answer": "Der Fehler liegt in der Zeile `$s =+ $v;`.\n\nSie verwenden hier den einfachen Zuweisungsoperator (`=`) gefolgt vom Unären Plus (`+`). Das bedeutet, `$s` wird in jeder Iteration auf den Wert von `$v` gesetzt, anstatt ihn zu addieren.\n\n**Korrektur:**\n\nSie müssen den inkrementierenden Zuweisungsoperator (`+=`) verwenden:\n\n```php\npublic function sum(array $a): int { \n    $s = 0; \n    foreach ($a as $v) { \n        $s += $v; // Korrekt: $s = $s + $v;\n    } \n    return $s; \n}\n```"
+    },
+    {
+      "kind": "text",
+      "prompt": "Welche Datei listet in einem Python-Projekt nach PEP 621 die Abhängigkeiten?",
+      "ok": true,
+      "note": "ok",
+      "sec": 1.38,
+      "tps": 213.7,
+      "answer": "Die Datei ist **`pyproject.toml`**.\n\nDort werden die Abhängigkeiten unter dem Abschnitt `[project]` definiert."
+    }
+  ]
+}
