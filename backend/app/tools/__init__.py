@@ -4,20 +4,31 @@
 - Tools mit requires_approval werden NIE direkt ausgeführt, sondern erzeugen eine Freigabe (Approval, pending).
   Ausgeführt werden sie erst über execute_approval() (POST /approvals/{id}/approve).
 - Jede Ausführung landet im AuditLog.
+- Tools können zusätzliche SSE-Events melden (ToolContext.events, z. B. memory_saved); der Chat sendet sie weiter.
 """
 import re
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.models import Approval, AuditLog
+from app.models import Approval, AuditLog, Memory
+from app.services import memory as memory_service
+
+
+@dataclass
+class ToolContext:
+    session: AsyncSession
+    actor: str
+    conversation_id: uuid.UUID | None
+    message_id: uuid.UUID | None = None  # auslösende Benutzernachricht
+    events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)  # zusätzliche SSE-Events
 
 
 @dataclass(frozen=True)
@@ -25,7 +36,7 @@ class ToolSpec:
     name: str
     description: str
     args_model: type[BaseModel]
-    execute: Callable[[Any], Awaitable[str]]
+    execute: Callable[[Any, ToolContext], Awaitable[str]]
     requires_approval: bool = False
     summarize: Callable[[Any], str] | None = None  # lesbarer Satz für die Freigabe
 
@@ -34,6 +45,7 @@ class ToolSpec:
 class ToolOutcome:
     result: str
     approval: Approval | None = None  # gesetzt, wenn das Tool auf Freigabe wartet
+    events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
 
 
 # --- Tools -----------------------------------------------------------------------------------------------------
@@ -46,7 +58,7 @@ class NoArgs(BaseModel):
     pass
 
 
-async def _current_datetime(_: NoArgs) -> str:
+async def _current_datetime(_: NoArgs, ctx: ToolContext) -> str:
     now = datetime.now(ZoneInfo("Europe/Berlin"))
     return f"{WEEKDAYS[now.weekday()]}, {now:%d.%m.%Y %H:%M:%S} (Europe/Berlin)"
 
@@ -62,7 +74,7 @@ def note_filename(title: str) -> str:
     return (name or "notiz") + ".md"
 
 
-async def _create_note(args: NoteArgs) -> str:
+async def _create_note(args: NoteArgs, ctx: ToolContext) -> str:
     notes_dir = (settings.data_dir / "notes").resolve()
     notes_dir.mkdir(parents=True, exist_ok=True)
     base = note_filename(args.title)
@@ -75,6 +87,56 @@ async def _create_note(args: NoteArgs) -> str:
         raise ValueError("Ungültiger Dateiname")
     path.write_text(f"# {args.title}\n\n{args.content}\n", encoding="utf-8")
     return f"Notiz gespeichert: {path.name}"
+
+
+class MemorySaveArgs(BaseModel):
+    category: memory_service.Category = Field(description="Kategorie, genau einer dieser Werte")
+    title: str = Field(min_length=1, max_length=200, description="Kurzer Titel, z. B. „Kaffee“ oder „Maria Schulz“")
+    content: str = Field(min_length=1, max_length=5000, description="Die Information als vollständiger Satz")
+    tags: list[str] = Field(default=[], max_length=20, description="Optionale Schlagwörter")
+
+
+class MemoryUpdateArgs(BaseModel):
+    id: uuid.UUID = Field(description="ID des Memorys (aus memory_search oder dem Kontext)")
+    category: memory_service.Category | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    content: str | None = Field(default=None, min_length=1, max_length=5000)
+    tags: list[str] | None = Field(default=None, max_length=20)
+
+
+class MemorySearchArgs(BaseModel):
+    query: str = Field(min_length=1, max_length=500, description="Suchtext oder Frage")
+
+
+def _memory_event(ctx: ToolContext, m: Memory, action: Literal["created", "updated"]) -> None:
+    ctx.events.append(("memory_saved", {"id": str(m.id), "category": m.category, "title": m.title, "action": action}))
+
+
+async def _memory_save(args: MemorySaveArgs, ctx: ToolContext) -> str:
+    m, action = await memory_service.create(
+        ctx.session, **args.model_dump(), source="conversation" if ctx.conversation_id else "manual",
+        conversation_id=ctx.conversation_id, message_id=ctx.message_id, dedupe=True,
+    )
+    _memory_event(ctx, m, action)
+    verb = "Gespeichert" if action == "created" else "Vorhandenes ähnliches Memory aktualisiert"
+    return f"{verb}: [{m.id}] {m.category}: {m.title}"
+
+
+async def _memory_update(args: MemoryUpdateArgs, ctx: ToolContext) -> str:
+    m = await ctx.session.get(Memory, args.id)
+    if m is None:
+        raise ValueError(f"Memory {args.id} nicht gefunden")
+    fields = args.model_dump(exclude={"id"}, exclude_none=True)
+    await memory_service.update(ctx.session, m, **fields)
+    _memory_event(ctx, m, "updated")
+    return f"Aktualisiert: [{m.id}] {m.category}: {m.title}"
+
+
+async def _memory_search(args: MemorySearchArgs, ctx: ToolContext) -> str:
+    hits = await memory_service.search(ctx.session, args.query, limit=10)
+    if not hits:
+        return "Keine passenden Memories gefunden."
+    return "\n".join(f"- [{m.id}] {m.category}: {m.title} – {m.content} (Relevanz {s:.2f})" for m, s in hits)
 
 
 TOOLS: dict[str, ToolSpec] = {
@@ -94,6 +156,28 @@ TOOLS: dict[str, ToolSpec] = {
             requires_approval=True,
             summarize=lambda a: f"Notiz „{a.title}“ anlegen ({len(a.content)} Zeichen).",
         ),
+        ToolSpec(
+            name="memory_save",
+            description=(
+                "Speichert eine dauerhafte Information über den Benutzer im Langzeitgedächtnis "
+                "(Personen, Projekte, Vorlieben, Fakten, Entscheidungen, Termine/Routinen). "
+                "Ist ein sehr ähnliches Memory schon vorhanden, wird es automatisch aktualisiert."
+            ),
+            args_model=MemorySaveArgs,
+            execute=_memory_save,
+        ),
+        ToolSpec(
+            name="memory_update",
+            description="Ändert ein vorhandenes Memory (per ID), z. B. wenn sich eine Information geändert hat.",
+            args_model=MemoryUpdateArgs,
+            execute=_memory_update,
+        ),
+        ToolSpec(
+            name="memory_search",
+            description="Durchsucht das Langzeitgedächtnis nach Informationen über den Benutzer.",
+            args_model=MemorySearchArgs,
+            execute=_memory_search,
+        ),
     ]
 }
 
@@ -105,29 +189,33 @@ def _audit(session: AsyncSession, **fields: Any) -> None:
     session.add(AuditLog(**fields))
 
 
-async def _run(session: AsyncSession, spec: ToolSpec, args: BaseModel, actor: str, conv_id: uuid.UUID | None):
+async def _run(session: AsyncSession, spec: ToolSpec, args: BaseModel, ctx: ToolContext) -> tuple[str, str]:
     """Führt das Tool aus und schreibt den Audit-Eintrag. Gibt (status, result) zurück."""
     try:
-        result, status = await spec.execute(args), "executed"
+        async with session.begin_nested():  # Savepoint: DB-Änderungen eines fehlgeschlagenen Tools verwerfen
+            result, status = await spec.execute(args, ctx), "executed"
     except Exception as exc:  # noqa: BLE001 – Fehler des Tools landen im Ergebnis, nicht als 500
         result, status = f"Fehler: {exc}", "failed"
+        ctx.events.clear()
     _audit(
-        session, actor=actor, action="tool.execute", tool=spec.name, args=args.model_dump(mode="json"),
-        status=status, result=result, conversation_id=conv_id,
+        session, actor=ctx.actor, action="tool.execute", tool=spec.name, args=args.model_dump(mode="json"),
+        status=status, result=result, conversation_id=ctx.conversation_id,
     )
     return status, result
 
 
 async def call_tool(
-    session: AsyncSession, name: str, raw_args: dict[str, Any], *, actor: str, conversation_id: uuid.UUID | None
+    session: AsyncSession, name: str, raw_args: dict[str, Any], *, actor: str, conversation_id: uuid.UUID | None,
+    message_id: uuid.UUID | None = None,
 ) -> ToolOutcome:
     """Aufruf durch den Agenten. Wirft KeyError (unbekanntes Tool) bzw. pydantic.ValidationError."""
     spec = TOOLS[name]
     args = spec.args_model.model_validate(raw_args)
     if not spec.requires_approval:
-        _, result = await _run(session, spec, args, actor, conversation_id)
+        ctx = ToolContext(session, actor, conversation_id, message_id)
+        _, result = await _run(session, spec, args, ctx)
         await session.commit()
-        return ToolOutcome(result)
+        return ToolOutcome(result, events=ctx.events)
 
     approval = Approval(
         conversation_id=conversation_id, tool=name, args=args.model_dump(mode="json"),
@@ -156,4 +244,5 @@ async def execute_approval(session: AsyncSession, approval: Approval, actor: str
         status="approved", conversation_id=approval.conversation_id,
     )
     args = spec.args_model.model_validate(approval.args)  # erneut prüfen, DB-Inhalt ist keine Vertrauensquelle
-    approval.status, approval.result = await _run(session, spec, args, actor, approval.conversation_id)
+    ctx = ToolContext(session, actor, approval.conversation_id)
+    approval.status, approval.result = await _run(session, spec, args, ctx)

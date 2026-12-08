@@ -47,16 +47,17 @@ async def chat(req: ChatRequest, who: ActorDep, session: SessionDep):
         conv = Conversation(title=make_title(req.message))
         session.add(conv)
         history = []
-    session.add(Message(conversation=conv, role="user", content=req.message, source=req.source))
+    user_msg = Message(conversation=conv, role="user", content=req.message, source=req.source)
+    session.add(user_msg)
     conv.updated_at = datetime.now(UTC)
     await session.commit()
-    conv_id, title = conv.id, conv.title
+    conv_id, title, msg_id = conv.id, conv.title, user_msg.id
 
     async def events() -> AsyncIterator[str]:
         yield sse("conversation", {"id": str(conv_id), "title": title})
         # Eigene Session: die Request-Session ist beim Streamen ggf. schon geschlossen.
         async with SessionLocal() as stream_session:
-            deps = ChatDeps(session=stream_session, conversation_id=conv_id, actor=who)
+            deps = ChatDeps(session=stream_session, conversation_id=conv_id, actor=who, message_id=msg_id)
             text = []
             try:
                 async for event, data in stream_reply(deps, req.message, history, req.mode):

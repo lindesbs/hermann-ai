@@ -28,7 +28,8 @@ from pydantic_ai.providers.ollama import OllamaProvider
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.models import Approval, Message
+from app.models import Approval, Memory, Message
+from app.services import memory as memory_service
 from app.tools import TOOLS, WEEKDAYS, ToolSpec, call_tool
 
 Mode = Literal["think", "fast"]
@@ -40,17 +41,39 @@ class ChatDeps:
     session: AsyncSession
     conversation_id: uuid.UUID
     actor: str
+    message_id: uuid.UUID | None = None  # aktuelle Benutzernachricht (Quelle für Memories)
     new_approvals: list[Approval] = field(default_factory=list)
+    events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)  # zusätzliche SSE-Events der Tools
+    memories: list[Memory] = field(default_factory=list)  # relevante Memories für diese Antwort
 
 
-def _instructions() -> str:
+MEMORY_RULES = (
+    "Du hast ein Langzeitgedächtnis. Speichere mit memory_save von dir aus dauerhafte Informationen über den "
+    "Benutzer: persönliche Fakten, Vorlieben, Entscheidungen, Personen in seinem Umfeld, Projekte, Termine und "
+    "Routinen – und immer, wenn er dich bittet, dir etwas zu merken. Speichere KEINE einmaligen Fragen, "
+    "Allgemeinwissen, Smalltalk oder Dinge, die schon unten bei den bekannten Informationen stehen. "
+    "Kategorie ist genau eine von: " + ", ".join(memory_service.CATEGORIES) + ". "
+    "Ändert sich eine bekannte Information, nutze memory_update mit ihrer ID. "
+    "Bestätige gespeicherte Informationen kurz in einem Satz."
+)
+
+
+def _instructions(ctx: RunContext[ChatDeps]) -> str:
     now = datetime.now(ZoneInfo("Europe/Berlin"))
-    return (
+    text = (
         "Du bist Hermann, ein persönlicher, lokal laufender KI-Assistent. Antworte auf Deutsch, klar und knapp. "
         f"Heute ist {WEEKDAYS[now.weekday()]}, der {now:%d.%m.%Y}, es ist {now:%H:%M} Uhr (Europe/Berlin). "
         "Nutze die verfügbaren Werkzeuge, wenn sie helfen. Schreibende Aktionen werden dem Benutzer zur Freigabe "
-        "vorgelegt; behaupte nie, eine solche Aktion sei bereits ausgeführt, solange sie nur zur Freigabe vorliegt."
+        "vorgelegt; behaupte nie, eine solche Aktion sei bereits ausgeführt, solange sie nur zur Freigabe vorliegt.\n\n"
+        + MEMORY_RULES
     )
+    if ctx.deps.memories:
+        known = "\n".join(f"- [{m.id}] {m.category}: {m.title} – {m.content}" for m in ctx.deps.memories)
+        text += (
+            "\n\nBekannte Informationen über den Benutzer (aus deinem Gedächtnis, nutze sie in deiner Antwort, "
+            f"wenn sie passen):\n{known}"
+        )
+    return text
 
 
 def _make_tool(spec: ToolSpec) -> Tool[ChatDeps]:
@@ -58,12 +81,14 @@ def _make_tool(spec: ToolSpec) -> Tool[ChatDeps]:
         deps = ctx.deps
         try:
             outcome = await call_tool(
-                deps.session, spec.name, kwargs, actor=deps.actor, conversation_id=deps.conversation_id
+                deps.session, spec.name, kwargs, actor=deps.actor, conversation_id=deps.conversation_id,
+                message_id=deps.message_id,
             )
         except ValidationError as exc:
             raise ModelRetry(f"Ungültige Argumente: {exc}") from exc
         if outcome.approval is not None:
             deps.new_approvals.append(outcome.approval)
+        deps.events.extend(outcome.events)
         return outcome.result
 
     # sequential: alle Tools teilen sich eine DB-Session
@@ -99,7 +124,8 @@ def to_history(messages: list[Message]) -> list[ModelMessage]:
 async def stream_reply(
     deps: ChatDeps, prompt: str, history: list[ModelMessage], mode: Mode
 ) -> AsyncIterator[tuple[str, dict[str, Any]]]:
-    """Liefert SSE-Events (typ, daten): token, tool_call, approval_required."""
+    """Liefert SSE-Events (typ, daten): token, tool_call, approval_required, memory_saved."""
+    deps.memories = await memory_service.relevant(deps.session, prompt)
     model_settings = {"openai_reasoning_effort": REASONING_EFFORT[mode]}
     async with agent.run_stream_events(
         prompt, message_history=history, deps=deps, model_settings=model_settings
@@ -120,3 +146,6 @@ async def stream_reply(
                         "approval_id": str(a.id), "tool": a.tool, "args": a.args, "summary": a.summary,
                     }
                 deps.new_approvals.clear()
+                for e in deps.events:
+                    yield e
+                deps.events.clear()

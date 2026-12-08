@@ -95,16 +95,16 @@ Ergebnis-Kurzfassung (Details ADR-0002): Chat `gemma4:e4b` mit Thinking (10/10 T
 ### Phase 1b – Memory (ca. 2 Wochen)
 Langzeitgedächtnis: Hermann merkt sich Fakten, Vorlieben und Entscheidungen – der Benutzer sieht und pflegt alles.
 
-- [ ] Tabelle `Memory`: `id`, `category`, `title`, `content`, `tags`, `source` (Gesprächs-/Nachrichten-ID oder „manuell“), `created_at`, `updated_at`, `embedding`.
-- [ ] Feste Startkategorien (erweiterbar): Person, Projekt, Vorliebe, Fakt, Entscheidung, Termin/Routine, Sonstiges.
-- [ ] Tools für den Orchestrator: `memory_save`, `memory_update`, `memory_search`. Speichern geschieht automatisch, jeder Eintrag landet im Audit-Log.
-- [ ] Kontext: relevante Memories (semantische Suche) werden bei jeder Anfrage in den Prompt geladen.
-- [ ] API: `GET /memories` (Filter Kategorie, Tag, Suchtext), `POST`, `PATCH`, `DELETE /memories/{id}`, `GET /memories/categories`.
-- [ ] Frontend „Gedächtnis“: Ansicht gruppiert nach Kategorien, Filter und Suche, Detailansicht mit Quelle (Link ins Gespräch), Bearbeiten, Löschen, manuell anlegen.
-- [ ] Im Chat sichtbar machen, wenn Hermann etwas gespeichert hat („Gemerkt: …“).
-- [ ] Export als Markdown/JSON (Backup, Lesbarkeit).
+- [x] Tabelle `Memory`: `id`, `category`, `title`, `content`, `tags`, `source` (Gesprächs-/Nachrichten-ID oder „manuell“), `created_at`, `updated_at`, `embedding`.
+- [x] Feste Startkategorien (erweiterbar): Person, Projekt, Vorliebe, Fakt, Entscheidung, Termin/Routine, Sonstiges.
+- [x] Tools für den Orchestrator: `memory_save`, `memory_update`, `memory_search`. Speichern geschieht automatisch, jeder Eintrag landet im Audit-Log.
+- [x] Kontext: relevante Memories (semantische Suche) werden bei jeder Anfrage in den Prompt geladen.
+- [x] API: `GET /memories` (Filter Kategorie, Tag, Suchtext), `POST`, `PATCH`, `DELETE /memories/{id}`, `GET /memories/categories`.
+- [x] Frontend „Gedächtnis“: Ansicht gruppiert nach Kategorien, Filter und Suche, Detailansicht mit Quelle (Link ins Gespräch), Bearbeiten, Löschen, manuell anlegen.
+- [x] Im Chat sichtbar machen, wenn Hermann etwas gespeichert hat („Gemerkt: …“).
+- [x] Export als Markdown/JSON (Backup, Lesbarkeit).
 
-**Abnahme (neu):** H-011 – Memories werden nach Kategorien geordnet angezeigt, sind bearbeit- und löschbar, und Hermann nutzt sie erkennbar in Antworten.
+**Abnahme (neu, technisch erfüllt; Browser-Test durch Benutzer offen):** H-011 – Memories werden nach Kategorien geordnet angezeigt, sind bearbeit- und löschbar, und Hermann nutzt sie erkennbar in Antworten.
 
 ### Phase 2 – Kommunikation und Sprache (ca. 2 Wochen)
 - [x] `speech/`-Modul mit Adapter-Interface (STT, TTS).
