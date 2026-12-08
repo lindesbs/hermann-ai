@@ -1,0 +1,25 @@
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Konfiguration über Umgebungsvariablen mit Präfix HERMANN_ oder backend/.env."""
+
+    model_config = SettingsConfigDict(env_prefix="HERMANN_", env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+asyncpg://hermann:hermann@127.0.0.1:5432/hermann"
+    data_dir: Path = Path.home() / ".local/share/hermann"
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+    # Modelle (ADR-0002)
+    ollama_url: str = "http://127.0.0.1:11434"
+    chat_model: str = "gemma4:e4b"
+    report_model: str = "qwen3.8:27b"
+    embedding_model: str = "qwen3-embedding:0.6b"
+    whisper_model: str = "large-v3-turbo"
+    whisper_device: str = "cuda"
+    piper_voice: str = "de_DE-thorsten-medium"
+
+
+settings = Settings()

@@ -3,3 +3,8 @@ eval/.venv-speech/
 eval/models/
 eval/results/tts/
 __pycache__/
+backend/.venv/
+backend/.env
+frontend/node_modules/
+frontend/dist/
+backups/

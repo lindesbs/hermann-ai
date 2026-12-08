@@ -1,0 +1,4 @@
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE DATABASE hermann_test OWNER hermann;
+\c hermann_test
+CREATE EXTENSION IF NOT EXISTS vector;

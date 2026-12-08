@@ -1,0 +1,21 @@
+# Lokale Infrastruktur für Hermann. Ollama und das Backend laufen nativ auf dem Host (GPU-Zugriff).
+# Start: podman compose -f infrastructure/compose.yaml up -d
+services:
+  postgres:
+    image: docker.io/pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: hermann
+      POSTGRES_PASSWORD: hermann  # nur auf 127.0.0.1 erreichbar
+      POSTGRES_DB: hermann
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro,Z
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hermann"]
+      interval: 5s
+  redis:  # für arq (Phase 6)
+    image: docker.io/library/redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+volumes:
+  pgdata:
