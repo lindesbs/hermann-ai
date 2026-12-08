@@ -76,7 +76,7 @@ Ergebnis-Kurzfassung (Details ADR-0002): Chat `gemma4:e4b` mit Thinking (10/10 T
 - [x] Repo-Struktur nach idea.md §6 (`backend/`, `frontend/`, `infrastructure/`, `docs/`).
 - [x] Backend: FastAPI, Pydantic Settings (`core/config.py`), (Logging-Konfiguration offen), `pyproject.toml`, pytest.
 - [x] PostgreSQL + pgvector, SQLAlchemy + Alembic; Tabellen: Conversation, Message, AuditLog, Approval.
-- [x] Ollama-Adapter (`integrations/ollama/`), Orchestrator-Grundgerüst mit Pydantic AI.
+- [x] Orchestrator mit Pydantic AI über Ollamas OpenAI-Endpunkt (`app/agents/orchestrator.py`; eigener Ollama-Adapter nicht nötig). Modus think/fast über `reasoning_effort`.
 - [x] **Tool Gateway**: Tool-Registry, serverseitige Parametervalidierung, Berechtigung pro Tool, Approval-Flow, Audit-Log.
 - [x] API: `POST /chat` (SSE-Streaming), `GET /conversations`, `GET /conversations/{id}`.
 - [x] Token-Zugriff:
@@ -87,7 +87,7 @@ Ergebnis-Kurzfassung (Details ADR-0002): Chat `gemma4:e4b` mit Thinking (10/10 T
   - Frontend: Token einmalig eingeben, im Browser speichern; bei 401 erneut abfragen. SSE mit `fetch`-Streaming statt `EventSource` (damit der Header mitgeht).
   - Test: Zugriff ohne/mit widerrufenem Token wird abgelehnt.
 - [x] Frontend: Vue 3 + TS, Chat-View mit Streaming, Gesprächsliste, Freigabe-Dialog.
-- [x] `compose.yaml` (Podman/Docker, GPU-Durchreichung für Ollama): api, worker-Platzhalter, postgres, redis, ollama; alle Ports nur auf `127.0.0.1`; Backup-Skript (pg_dump).
+- [x] `infrastructure/compose.yaml`: postgres (pgvector) + redis, Ports nur auf `127.0.0.1`; `infrastructure/backup.sh` (pg_dump + Schlüsseldatei). Abweichung: Ollama und Backend laufen nativ (direkter GPU-Zugriff, kein GPU-Passthrough nötig).
 - [ ] CI: Lint, Tests (lokal grün: `uv run pytest`, `ruff`, `pnpm build/test`; CI-Pipeline fehlt noch).
 
 **Abnahme:** H-001, H-010 (technisch erzwungene Freigabe an einem Dummy-Schreib-Tool).
