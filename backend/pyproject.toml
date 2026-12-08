@@ -24,10 +24,16 @@ dependencies = [
     "icalendar>=7.3.3",
     "vobject>=0.9.12",
     "cryptography>=51.0.1",
+    "pypdf>=7.3.1",
+    "python-docx>=1.2.0",
+    "odfpy>=1.4.1",
+    "openpyxl>=3.1.5",
+    "arq>=0.28.0",
 ]
 
 [project.scripts]
 hermann = "app.cli:app"
+hermann-worker = "app.worker:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8"]

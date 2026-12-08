@@ -5,6 +5,7 @@ import sys
 import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Annotated
 
 import typer
 from sqlalchemy import or_, select
@@ -21,6 +22,8 @@ token_app = typer.Typer(help="API-Tokens verwalten", no_args_is_help=True)
 app.add_typer(token_app, name="token")
 connection_app = typer.Typer(help="Zugänge zu externen Diensten verwalten", no_args_is_help=True)
 app.add_typer(connection_app, name="connection")
+source_app = typer.Typer(help="Datenquellen des Wissensindex verwalten (Phase 4)", no_args_is_help=True)
+app.add_typer(source_app, name="source")
 
 
 async def _with_session(fn):
@@ -221,6 +224,134 @@ def connection_remove(name: str) -> None:
         typer.echo(f"Keine Verbindung „{name}“ gefunden.", err=True)
         raise typer.Exit(1)
     typer.echo(f"Verbindung „{name}“ gelöscht.")
+
+
+# --- Datenquellen (Phase 4, ADR-0006) --------------------------------------------------------------------------
+
+
+class SourceKind(StrEnum):
+    local = "local"
+    webdav = "webdav"
+
+
+def _source_cond(id_or_name: str):
+    from app.models import DataSource
+
+    try:
+        return or_(DataSource.id == uuid.UUID(id_or_name), DataSource.name == id_or_name)
+    except ValueError:
+        return DataSource.name == id_or_name
+
+
+@source_app.command("add")
+def source_add(
+    name: str,
+    path: str,
+    kind: Annotated[SourceKind, typer.Option(help="local (Verzeichnis) oder webdav (Nextcloud-Ordner)")] = (
+        SourceKind.local
+    ),
+    connection: str = typer.Option(None, help="Name der Nextcloud-Verbindung (nur webdav)"),
+    include: Annotated[list[str] | None, typer.Option(help="Glob, z. B. '*.pdf' (mehrfach möglich)")] = None,
+    exclude: Annotated[list[str] | None, typer.Option(help="Glob, z. B. 'archiv/*' (mehrfach möglich)")] = None,
+) -> None:
+    """Quelle registrieren (indexiert wird mit „hermann source index NAME“ oder vom Worker)."""
+    from app.models import DataSource
+    from app.services import knowledge
+
+    async def go(session: AsyncSession) -> str | None:
+        try:
+            norm = knowledge.validate_source(kind.value, path)
+            if kind == SourceKind.webdav:
+                await knowledge.check_connection(session, connection)
+        except ValueError as exc:
+            return str(exc)
+        if await session.scalar(select(DataSource).where(DataSource.name == name)):
+            return f"Eine Quelle mit dem Namen „{name}“ existiert bereits."
+        session.add(DataSource(name=name, kind=kind.value, path=norm,
+                               connection=connection if kind == SourceKind.webdav else None,
+                               include=include or [], exclude=exclude or []))
+        await session.commit()
+        return None
+
+    if error := _run(go):
+        typer.echo(error, err=True)
+        raise typer.Exit(1)
+    typer.echo(f"Quelle „{name}“ angelegt. Indexieren mit: hermann source index {name}")
+
+
+@source_app.command("list")
+def source_list() -> None:
+    """Alle Quellen mit Dokument-/Chunk-/Fehlerzahl."""
+    from app.models import DataSource
+    from app.services import knowledge
+
+    async def go(session: AsyncSession):
+        counts = await knowledge.source_counts(session)
+        return [(s, counts.get(s.id, (0, 0, 0)))
+                for s in await session.scalars(select(DataSource).order_by(DataSource.created_at))]
+
+    rows = _run(go)
+    if not rows:
+        typer.echo("Keine Quellen vorhanden.")
+    for s, (docs, chunks, errors) in rows:
+        last = s.last_indexed_at.strftime("%Y-%m-%d %H:%M") if s.last_indexed_at else "-"
+        state = s.status if s.enabled else "deaktiviert"
+        typer.echo(f"{s.id}  {s.name:<20} {s.kind:<6} {s.path}  {docs} Dok., {chunks} Chunks, {errors} Fehler  "
+                   f"Status {state} (zuletzt {last})" + (f"  Fehler: {s.last_error}" if s.last_error else ""))
+
+
+@source_app.command("index")
+def source_index(id_or_name: str, full: bool = typer.Option(False, "--full", help="Alles neu aufbauen")) -> None:
+    """Quelle synchron indexieren (ohne Redis/Worker)."""
+    import logging
+
+    from app.models import DataSource
+    from app.services.knowledge.indexer import SourceBusy, index_source
+
+    logging.basicConfig(level=logging.WARNING)
+
+    async def go(session: AsyncSession):
+        source = await session.scalar(select(DataSource).where(_source_cond(id_or_name)))
+        if source is None:
+            return None, None
+        try:
+            stats = await index_source(session, source.id, full)
+        except SourceBusy:
+            return source, "busy"
+        return source, stats
+
+    source, stats = _run(go)
+    if source is None:
+        typer.echo(f"Keine Quelle „{id_or_name}“ gefunden.", err=True)
+        raise typer.Exit(1)
+    if stats == "busy":
+        typer.echo("Für diese Quelle läuft bereits eine Indexierung.", err=True)
+        raise typer.Exit(1)
+    if source.status == "error":
+        typer.echo(f"Fehler: {source.last_error}", err=True)
+        raise typer.Exit(1)
+    typer.echo(f"„{source.name}“: {stats.files} Dateien, {stats.indexed} indexiert, {stats.unchanged} unverändert, "
+               f"{stats.removed} entfernt, {stats.errors} mit Fehler, {stats.embedded} Embeddings.")
+
+
+@source_app.command("remove")
+def source_remove(id_or_name: str) -> None:
+    """Quelle und ihren Index löschen (Originaldateien bleiben unberührt)."""
+    from app.models import DataSource
+
+    async def go(session: AsyncSession) -> str | None:
+        source = await session.scalar(select(DataSource).where(_source_cond(id_or_name)))
+        if source is None:
+            return None
+        await session.delete(source)
+        await session.commit()
+        return source.name
+
+    name = _run(go)
+    if name is None:
+        typer.echo(f"Keine Quelle „{id_or_name}“ gefunden.", err=True)
+        raise typer.Exit(1)
+    typer.echo(f"Quelle „{name}“ und ihr Index gelöscht.")
 
 
 if __name__ == "__main__":

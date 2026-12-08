@@ -128,15 +128,15 @@ Langzeitgedächtnis: Hermann merkt sich Fakten, Vorlieben und Entscheidungen –
 **Abnahme:** H-004, H-005, H-006 – technisch erfüllt gegen Testinstanz; Test mit echter Nextcloud durch Benutzer offen. Offen: Frontend-Ansicht Aufgaben/Übersicht, wiederkehrende Termine testen, Kontaktsuche cachen.
 
 ### Phase 4 – Wissensassistent (ca. 3–4 Wochen)
-- [ ] DataSource-Registrierung (lokales Verzeichnis read-only, WebDAV-Ordner); API `GET/POST /sources`.
-- [ ] Änderungserkennung (Pfad + mtime + Hash).
-- [ ] Parser: PDF, Markdown, Text, Office (Bibliothek in Phase 0/4 anhand Beispieldokumenten wählen).
-- [ ] Chunking, Embeddings, Speicherung in `DocumentChunk` (mit Vektor + Modellname).
-- [ ] Hybride Suche (pgvector + Postgres-Volltext); API `POST /knowledge/search`.
-- [ ] Knowledge Agent: Antworten mit Quellen/Fundstellen; Frontend zeigt Quellen klickbar.
-- [ ] Indexierung als Hintergrundjob (arq).
+- [x] DataSource-Registrierung (lokales Verzeichnis read-only, WebDAV-Ordner); API `GET/POST /sources`.
+- [x] Änderungserkennung (Pfad + mtime + Hash).
+- [x] Parser: PDF, Markdown, Text, Office (Bibliothek in Phase 0/4 anhand Beispieldokumenten wählen).
+- [x] Chunking, Embeddings, Speicherung in `DocumentChunk` (mit Vektor + Modellname).
+- [x] Hybride Suche (pgvector + Postgres-Volltext); API `POST /knowledge/search`.
+- [x] Knowledge Agent: Antworten mit Quellen/Fundstellen; Frontend zeigt Quellen klickbar.
+- [x] Indexierung als Hintergrundjob (arq).
 
-**Abnahme:** H-007.
+**Abnahme:** H-007 – technisch erfüllt (Eval hit@3 9/10, siehe docs/development/knowledge.md); Browser-Test durch Benutzer offen. Offen: OCR für Scans.
 
 ### Phase 5 – Coding Assistant (ca. 3–4 Wochen)
 - [ ] Project-Registrierung; API `GET /projects`, `GET /projects/{id}/status`. Ein Projekt verweist auf ein lokales Repo und/oder ein Remote-Repo (`Connection` + `owner/repo`).
@@ -165,6 +165,7 @@ Langzeitgedächtnis: Hermann merkt sich Fakten, Vorlieben und Entscheidungen –
 **Abnahme:** H-009.
 
 ### Später (nicht im MVP)
+- **Komplettbetrieb in Docker/Podman** (Benutzerwunsch 08.12.2026): Images für Backend (API + `hermann-worker`, CUDA-Basis wegen Whisper) und Frontend (statischer Build hinter Caddy/nginx, `/api` → Backend); Ollama als Container mit GPU (NVIDIA Container Toolkit/CDI); Compose-Datei mit Postgres, Redis, Ollama, Backend, Worker, Frontend. Zu beachten: Volumes für `data_dir` (inkl. `secret.key`), Modelle (Ollama, Whisper, Piper), Wissensquellen als read-only-Mounts (Pfade im Container ≠ Host-Pfade, bei Umzug Quellen neu registrieren), Migrationen beim Start, Token-CLI per `docker compose exec`. Erst nach Phase 4 sinnvoll, weil dann alle Prozesse feststehen.
 - MCP-Client (externe Tools) und MCP-Server (Hermann-Funktionen bereitstellen) – über das Tool Gateway, damit Berechtigung/Audit greifen.
 - Schreibzugriff auf GitHub/Forgejo (Issues anlegen/kommentieren) nur mit Freigabe; weitere Hosts (GitLab).
 - Wake-Word / dauerhaft aktives Mikrofon.

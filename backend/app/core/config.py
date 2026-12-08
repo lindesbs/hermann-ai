@@ -10,6 +10,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://hermann:hermann@127.0.0.1:5432/hermann"
     data_dir: Path = Path.home() / ".local/share/hermann"
+    redis_url: str = "redis://127.0.0.1:6379"  # arq (ADR-0003)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # Modelle (ADR-0002)

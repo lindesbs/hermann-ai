@@ -64,7 +64,8 @@ async def chat(req: ChatRequest, who: ActorDep, session: SessionDep):
                     if event == "token":
                         text.append(data["text"])
                     yield sse(event, data)
-                answer = Message(conversation_id=conv_id, role="assistant", content="".join(text), source=None)
+                answer = Message(conversation_id=conv_id, role="assistant", content="".join(text), source=None,
+                                 meta={"sources": deps.sources} if deps.sources else None)
                 stream_session.add(answer)
                 (await stream_session.get(Conversation, conv_id)).updated_at = datetime.now(UTC)
                 await stream_session.commit()

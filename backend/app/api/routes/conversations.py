@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
@@ -25,6 +26,7 @@ class MessageOut(BaseModel):
     content: str
     source: str | None
     created_at: datetime
+    sources: list[dict[str, Any]] = []  # Fundstellen (Phase 4), siehe SSE-Event sources
 
 
 class ConversationDetail(ConversationOut):

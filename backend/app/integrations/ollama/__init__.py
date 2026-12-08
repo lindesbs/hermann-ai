@@ -8,6 +8,9 @@ import httpx
 from app.core.config import settings
 
 QUERY_INSTRUCTION = "Instruct: Given a question or statement, retrieve relevant personal memories\nQuery: "
+DOCUMENT_QUERY_INSTRUCTION = (  # Wissensindex (Phase 4), siehe docs/development/knowledge.md
+    "Instruct: Given a question, retrieve passages from the user's documents that answer it\nQuery: "
+)
 TIMEOUT = httpx.Timeout(60.0, connect=5.0)
 
 
@@ -26,6 +29,6 @@ async def embed(texts: list[str]) -> list[list[float]]:
     return vectors
 
 
-async def embed_query(text: str) -> list[float]:
+async def embed_query(text: str, instruction: str = QUERY_INSTRUCTION) -> list[float]:
     """Suchanfrage einbetten (mit Instruktion)."""
-    return (await embed([QUERY_INSTRUCTION + text]))[0]
+    return (await embed([instruction + text]))[0]

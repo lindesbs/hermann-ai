@@ -70,7 +70,7 @@ async def auth(client, token):
 
 def fake_vector(text_: str) -> list[float]:
     """Deterministisches Bag-of-Words-Embedding (Wortanfänge, 5 Zeichen ≈ Stamm) statt Ollama."""
-    text_ = text_.removeprefix(ollama.QUERY_INSTRUCTION)
+    text_ = re.sub(r"^Instruct: .*?\nQuery: ", "", text_, flags=re.DOTALL)
     vec = [0.0] * 1024
     for word in re.findall(r"\w+", text_.lower()):
         vec[int(hashlib.md5(word[:5].encode()).hexdigest(), 16) % 1024] += 1.0

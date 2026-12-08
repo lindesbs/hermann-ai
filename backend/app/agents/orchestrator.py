@@ -45,6 +45,7 @@ class ChatDeps:
     new_approvals: list[Approval] = field(default_factory=list)
     events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)  # zusätzliche SSE-Events der Tools
     memories: list[Memory] = field(default_factory=list)  # relevante Memories für diese Antwort
+    sources: list[dict[str, Any]] = field(default_factory=list)  # Fundstellen (knowledge_search), fortlaufend [n]
 
 
 MEMORY_RULES = (
@@ -73,6 +74,19 @@ NEXTCLOUD_RULES = (
 )
 
 
+KNOWLEDGE_RULES = (
+    "Der Benutzer hat eine Wissensbasis aus eigenen Dokumenten (Notizen, PDFs, Office-Dateien, Projektunterlagen, "
+    "auch die Planung und Dokumentation von Hermann selbst). "
+    "Fragt er nach Inhalten seiner Dokumente, Unterlagen, Projekte, nach Hermanns Technik oder Planung oder nach "
+    "Fakten, die dort stehen könnten, suche mit knowledge_search, bevor du antwortest; formuliere die Suchanfrage "
+    "mit den wichtigsten Begriffen. Im Zweifel suche – sage nie, du hättest keinen Zugriff oder wüsstest es nicht, "
+    "ohne vorher gesucht zu haben. Für Allgemeinwissen, Smalltalk, Termine oder Kontakte brauchst du sie nicht. "
+    "Antworte nur mit dem, was in den Fundstellen steht, und belege jede Aussage mit der Nummer der Fundstelle "
+    "in eckigen Klammern, z. B. [1] oder [2][3]. Steht die Antwort nicht in den Fundstellen oder findet die Suche "
+    "nichts, sage das ehrlich, statt zu raten – erfinde keine Inhalte und keine Quellen."
+)
+
+
 def _instructions(ctx: RunContext[ChatDeps]) -> str:
     now = datetime.now(ZoneInfo("Europe/Berlin"))
     text = (
@@ -80,7 +94,7 @@ def _instructions(ctx: RunContext[ChatDeps]) -> str:
         f"Heute ist {WEEKDAYS[now.weekday()]}, der {now:%d.%m.%Y}, es ist {now:%H:%M} Uhr (Europe/Berlin). "
         "Nutze die verfügbaren Werkzeuge, wenn sie helfen. Schreibende Aktionen werden dem Benutzer zur Freigabe "
         "vorgelegt; behaupte nie, eine solche Aktion sei bereits ausgeführt, solange sie nur zur Freigabe vorliegt.\n\n"
-        + MEMORY_RULES + "\n\n" + NEXTCLOUD_RULES
+        + MEMORY_RULES + "\n\n" + NEXTCLOUD_RULES + "\n\n" + KNOWLEDGE_RULES
     )
     if ctx.deps.memories:
         known = "\n".join(f"- [{m.id}] {m.category}: {m.title} – {m.content}" for m in ctx.deps.memories)
@@ -97,7 +111,7 @@ def _make_tool(spec: ToolSpec) -> Tool[ChatDeps]:
         try:
             outcome = await call_tool(
                 deps.session, spec.name, kwargs, actor=deps.actor, conversation_id=deps.conversation_id,
-                message_id=deps.message_id,
+                message_id=deps.message_id, sources=deps.sources,
             )
         except ValidationError as exc:
             raise ModelRetry(f"Ungültige Argumente: {exc}") from exc
@@ -130,7 +144,12 @@ def to_history(messages: list[Message]) -> list[ModelMessage]:
         if m.role == "user":
             history.append(ModelRequest(parts=[UserPromptPart(m.content)]))
         elif m.role == "assistant":
-            history.append(ModelResponse(parts=[TextPart(m.content)]))
+            content = m.content
+            if m.sources:  # damit [n] in Folgefragen verständlich bleibt
+                content += "\n\nQuellen: " + "; ".join(
+                    f"[{s['n']}] {s['title']}" + (f" – {s['heading']}" if s.get("heading") else "") for s in m.sources
+                )
+            history.append(ModelResponse(parts=[TextPart(content)]))
         else:  # tool: Ergebnis einer freigegebenen Aktion
             history.append(ModelRequest(parts=[UserPromptPart(f"[Systemhinweis: freigegebene Aktion] {m.content}")]))
     return history
@@ -139,7 +158,7 @@ def to_history(messages: list[Message]) -> list[ModelMessage]:
 async def stream_reply(
     deps: ChatDeps, prompt: str, history: list[ModelMessage], mode: Mode
 ) -> AsyncIterator[tuple[str, dict[str, Any]]]:
-    """Liefert SSE-Events (typ, daten): token, tool_call, approval_required, memory_saved."""
+    """Liefert SSE-Events (typ, daten): token, tool_call, approval_required, memory_saved, sources."""
     deps.memories = await memory_service.relevant(deps.session, prompt)
     model_settings = {"openai_reasoning_effort": REASONING_EFFORT[mode]}
     async with agent.run_stream_events(

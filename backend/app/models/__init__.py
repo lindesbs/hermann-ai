@@ -4,8 +4,20 @@ from datetime import datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, func
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Computed,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -41,8 +53,13 @@ class Message(Base):
     content: Mapped[str] = mapped_column(Text)
     source: Mapped[str | None] = mapped_column(String(20))  # text | voice | None
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
+    meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # z. B. {"sources": [...]} (Phase 4)
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+    @property
+    def sources(self) -> list[dict[str, Any]]:
+        return (self.meta or {}).get("sources", [])
 
 
 class ApiToken(Base):
@@ -125,3 +142,65 @@ class Memory(Base):
     embedding_model: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+# --- Wissensindex (Phase 4, ADR-0006) ---------------------------------------------------------------------------
+
+
+class DataSource(Base):
+    __tablename__ = "data_sources"
+
+    id: Mapped[uuid.UUID] = _id()
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    kind: Mapped[str] = mapped_column(String(20))  # local | webdav
+    path: Mapped[str] = mapped_column(String(1000))  # local: absoluter Pfad; webdav: Pfad im Benutzer-Root
+    connection: Mapped[str | None] = mapped_column(String(100))  # Name der Connection (nur webdav)
+    include: Mapped[list[str]] = mapped_column(ARRAY(String(200)), default=list, server_default="{}")
+    exclude: Mapped[list[str]] = mapped_column(ARRAY(String(200)), default=list, server_default="{}")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    status: Mapped[str] = mapped_column(String(20), default="idle", server_default="idle")  # idle|queued|indexing|error
+    last_indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _now()
+
+
+class Document(Base):
+    __tablename__ = "documents"
+    __table_args__ = (UniqueConstraint("source_id", "path"),)
+
+    id: Mapped[uuid.UUID] = _id()
+    source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_sources.id", ondelete="CASCADE"), index=True)
+    path: Mapped[str] = mapped_column(String(1000))  # relativ zur Quelle, mit „/“
+    title: Mapped[str] = mapped_column(String(300))
+    content_type: Mapped[str | None] = mapped_column(String(100))
+    size: Mapped[int] = mapped_column(BigInteger)
+    mtime: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    error: Mapped[str | None] = mapped_column(Text)
+    indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        Index(
+            "ix_document_chunks_embedding_hnsw", "embedding", postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        Index("ix_document_chunks_tsv", "tsv", postgresql_using="gin"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
+    ord: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(300))  # Dokumenttitel, für die Volltextspalte (generated column)
+    heading: Mapped[str | None] = mapped_column(String(1000))  # „Kapitel › Abschnitt“
+    page: Mapped[int | None] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+    embedding_model: Mapped[str | None] = mapped_column(String(100))
+    tsv: Mapped[str] = mapped_column(TSVECTOR, Computed(
+        "setweight(to_tsvector('german'::regconfig, coalesce(title, '') || ' ' || coalesce(heading, '')), 'A') || "
+        "setweight(to_tsvector('german'::regconfig, text), 'B')", persisted=True,
+    ))

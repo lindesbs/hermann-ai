@@ -30,6 +30,7 @@ class ToolContext:
     conversation_id: uuid.UUID | None
     message_id: uuid.UUID | None = None  # auslösende Benutzernachricht
     events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)  # zusätzliche SSE-Events
+    sources: list[dict[str, Any]] = field(default_factory=list)  # Fundstellen der ganzen Antwort (knowledge_search)
 
 
 @dataclass(frozen=True)
@@ -183,9 +184,10 @@ TOOLS: dict[str, ToolSpec] = {
     ]
 }
 
+from app.tools.knowledge import TOOLS as KNOWLEDGE_TOOLS
 from app.tools.nextcloud import TOOLS as NEXTCLOUD_TOOLS
 
-TOOLS.update({t.name: t for t in NEXTCLOUD_TOOLS})
+TOOLS.update({t.name: t for t in [*NEXTCLOUD_TOOLS, *KNOWLEDGE_TOOLS]})
 
 
 # --- Gateway ---------------------------------------------------------------------------------------------------
@@ -212,13 +214,16 @@ async def _run(session: AsyncSession, spec: ToolSpec, args: BaseModel, ctx: Tool
 
 async def call_tool(
     session: AsyncSession, name: str, raw_args: dict[str, Any], *, actor: str, conversation_id: uuid.UUID | None,
-    message_id: uuid.UUID | None = None,
+    message_id: uuid.UUID | None = None, sources: list[dict[str, Any]] | None = None,
 ) -> ToolOutcome:
-    """Aufruf durch den Agenten. Wirft KeyError (unbekanntes Tool) bzw. pydantic.ValidationError."""
+    """Aufruf durch den Agenten. Wirft KeyError (unbekanntes Tool) bzw. pydantic.ValidationError.
+
+    sources: Liste der Fundstellen dieser Antwort (wird vom Tool erweitert, für fortlaufende Nummern).
+    """
     spec = TOOLS[name]
     args = spec.args_model.model_validate(raw_args)
     if not spec.requires_approval:
-        ctx = ToolContext(session, actor, conversation_id, message_id)
+        ctx = ToolContext(session, actor, conversation_id, message_id, sources=sources if sources is not None else [])
         _, result = await _run(session, spec, args, ctx)
         await session.commit()
         return ToolOutcome(result, events=ctx.events)

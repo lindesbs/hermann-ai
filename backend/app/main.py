@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.deps import require_token
-from app.api.routes import approvals, chat, conversations, health, memories, speech, tasks
+from app.api.routes import approvals, chat, conversations, health, knowledge, memories, speech, tasks
 from app.core.config import settings
 from app.integrations.nextcloud import NextcloudError
 
@@ -25,3 +25,4 @@ app.include_router(approvals.router, prefix=PREFIX, tags=["approvals"], dependen
 app.include_router(memories.router, prefix=PREFIX, tags=["memories"], dependencies=protected)
 app.include_router(speech.router, prefix=PREFIX, tags=["speech"], dependencies=protected)
 app.include_router(tasks.router, prefix=PREFIX, tags=["tasks"], dependencies=protected)
+app.include_router(knowledge.router, prefix=PREFIX, tags=["knowledge"], dependencies=protected)
