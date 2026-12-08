@@ -115,12 +115,13 @@ async def test_cli_stores_secret_encrypted(session):
     import asyncio
 
     r = await asyncio.to_thread(CliRunner().invoke, cli, [
-        "connection", "add", "github", "--name", "gh", "--url", "https://api.github.com", "--password-stdin",
+        "connection", "add", "github", "--name", "gh", "--url", UNREACHABLE, "--password-stdin",
     ], input="ghp_token\n")
     assert r.exit_code == 0, r.output
     conn = await session.scalar(select(Connection).where(Connection.name == "gh"))
     assert conn.secret_encrypted != "ghp_token" and crypto.decrypt(conn.secret_encrypted) == "ghp_token"
-    assert conn.status == "unknown"  # Test für github noch nicht implementiert
+    assert conn.status == "error"  # GitHub-Test läuft, Host nicht erreichbar
+    assert "nicht erreichbar" in r.output and "ghp_token" not in r.output
 
 
 # --- Argumentprüfung -------------------------------------------------------------------------------------------

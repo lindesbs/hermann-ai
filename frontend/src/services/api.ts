@@ -218,6 +218,173 @@ export interface SourceRef {
   source_name: string
 }
 
+// ---- Projekte (Phase 5, docs/development/phase5-contract.md) ----
+export type ConnectionType = 'nextcloud' | 'github' | 'forgejo'
+
+/** Read-only view of a connection (never contains secrets). */
+export interface ConnectionInfo {
+  name: string
+  type: ConnectionType | string
+  base_url: string
+  status: string
+  last_check_at: string | null
+}
+
+export interface RepoInfo {
+  full_name: string
+  description: string | null
+  default_branch: string
+  private: boolean
+  archived?: boolean
+  html_url: string
+  clone_url: string
+  updated_at: string | null
+  pushed_at: string | null
+  open_issues_count: number | null
+}
+
+export type ProjectSyncStatus = 'idle' | 'queued' | 'syncing' | 'error' | 'rate_limited'
+
+export interface Project {
+  id: string
+  name: string
+  description: string | null
+  local_path: string | null
+  connection: string | null
+  repo: string | null
+  default_branch: string | null
+  knowledge_source_id: string | null
+  sync_status: ProjectSyncStatus
+  sync_error: string | null
+  last_synced_at: string | null
+  created_at: string
+}
+
+/** `GET /projects` item: project + figures from the latest snapshot (null without snapshot). */
+export interface ProjectListItem extends Project {
+  summary: string | null
+  last_commit_at: string | null
+  open_issues: number | null
+  open_prs: number | null
+  uncommitted_count: number | null
+  outdated_count: number | null
+  stale: boolean | null
+}
+
+export interface CommitInfo {
+  sha: string
+  message: string
+  author: string
+  date: string
+}
+
+export interface BranchInfo {
+  name: string
+  last_commit_date: string | null
+  ahead: number | null
+  behind: number | null
+}
+
+export interface GitData {
+  source: 'local' | 'mirror'
+  head_branch: string | null
+  head_commit: CommitInfo | null
+  branches: BranchInfo[] | null
+  commits_30d: number | null
+  last_commit_at: string | null
+  uncommitted: { modified: number; untracked: number; files: string[] } | null
+}
+
+export interface RemoteItem {
+  kind: 'issue' | 'pr'
+  number: number
+  title: string
+  state: 'open' | 'closed'
+  author?: string | null
+  labels?: string[]
+  url: string
+  created_at: string
+  updated_at: string
+  draft?: boolean
+}
+
+export type CiState = 'success' | 'failure' | 'pending' | 'none'
+
+export interface RemoteData {
+  open_issues: number | null
+  open_prs: number | null
+  latest_release: { tag: string; published_at: string | null; name?: string | null; url?: string } | null
+  ci: { state: CiState; ref: string; details?: string[] } | null
+  items: RemoteItem[] | null
+}
+
+export interface StackData {
+  languages: string[] | null
+  composer: { name?: string | null; php?: string | null; require?: Record<string, string> | null } | null
+  pyproject: { name?: string | null; dependencies?: string[] | null } | null
+  symfony: { version: string | null; bundles: string[] | null } | null
+  contao: { version: string | null; dca_tables: { table: string; fields: number; file: string }[] | null } | null
+}
+
+export type Severity = 'major' | 'minor' | 'patch'
+
+export interface OutdatedDependency {
+  ecosystem: 'composer' | 'pypi'
+  name: string
+  current: string
+  latest: string
+  severity: Severity
+}
+
+/** Snapshot `data`; every part may be null (e.g. no remote → `remote: null`). */
+export interface SnapshotData {
+  git: GitData | null
+  remote: RemoteData | null
+  stack: StackData | null
+  dependencies: { outdated: OutdatedDependency[] | null; checked_at: string | null; error: string | null } | null
+  stale: boolean | null
+  stale_days: number | null
+}
+
+export interface ProjectStatus {
+  created_at: string
+  summary: string | null
+  data: SnapshotData | null
+}
+
+export interface ProjectDetail extends Project {
+  status: ProjectStatus | null
+}
+
+export interface ProjectSnapshotPoint {
+  id: string
+  created_at: string
+  summary: string | null
+  commits_30d: number | null
+  open_issues: number | null
+  open_prs: number | null
+  outdated_count: number | null
+  uncommitted_count: number | null
+}
+
+export interface ProjectInput {
+  name: string
+  description?: string
+  local_path?: string
+  connection?: string
+  repo?: string
+  index_docs?: boolean
+}
+
+/** null clears a field. */
+export interface ProjectPatch {
+  name?: string
+  description?: string | null
+  local_path?: string | null
+  connection?: string | null
+  repo?: string | null
+}
+
 // ---- Client ----
 export class ApiError extends Error {
   constructor(
@@ -316,4 +483,23 @@ export const api = {
   getDocument: (id: string) => json<KnowledgeDocument>(`/documents/${encodeURIComponent(id)}`),
   /** Original file; fetched with the auth header, so it can't be a plain link. */
   documentFile: async (id: string): Promise<Blob> => (await call(`/documents/${encodeURIComponent(id)}/file`)).blob(),
+
+  listConnections: () => json<ConnectionInfo[]>('/connections'),
+  listRepos: (connection: string) => json<RepoInfo[]>(`/connections/${encodeURIComponent(connection)}/repos`),
+  listProjects: () => json<ProjectListItem[]>('/projects'),
+  getProject: (id: string) => json<ProjectDetail>(`/projects/${encodeURIComponent(id)}`),
+  createProject: (input: ProjectInput) => json<Project>('/projects', post(input)),
+  updateProject: (id: string, patch: ProjectPatch) =>
+    json<Project>(`/projects/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  deleteProject: async (id: string): Promise<void> => {
+    await call(`/projects/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  projectStatus: (id: string) => json<ProjectStatus>(`/projects/${encodeURIComponent(id)}/status`),
+  projectSnapshots: (id: string, limit = 30) =>
+    json<ProjectSnapshotPoint[]>(`/projects/${encodeURIComponent(id)}/snapshots?limit=${limit}`),
+  projectIssues: (id: string, kind?: 'issue' | 'pr', state = 'open') =>
+    json<RemoteItem[]>(
+      `/projects/${encodeURIComponent(id)}/issues?state=${encodeURIComponent(state)}${kind ? `&kind=${kind}` : ''}`,
+    ),
+  syncProject: (id: string) => json<{ status: ProjectSyncStatus }>(`/projects/${encodeURIComponent(id)}/sync`, post()),
 }

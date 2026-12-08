@@ -139,21 +139,21 @@ Langzeitgedächtnis: Hermann merkt sich Fakten, Vorlieben und Entscheidungen –
 **Abnahme:** H-007 – technisch erfüllt (Eval hit@3 9/10, siehe docs/development/knowledge.md); Browser-Test durch Benutzer offen. Offen: OCR für Scans.
 
 ### Phase 5 – Coding Assistant (ca. 3–4 Wochen)
-- [ ] Project-Registrierung; API `GET /projects`, `GET /projects/{id}/status`. Ein Projekt verweist auf ein lokales Repo und/oder ein Remote-Repo (`Connection` + `owner/repo`).
-- [ ] Git-Analyse (Branches, Commits, uncommitted Changes, letzte Aktivität) – ausschließlich lesend.
-- [ ] Gemeinsames Interface `RepoHost` (Repos auflisten, Issues, Pull Requests, Releases, CI-Status) mit zwei Implementierungen:
+- [x] Project-Registrierung; API `GET /projects`, `GET /projects/{id}/status`. Ein Projekt verweist auf ein lokales Repo und/oder ein Remote-Repo (`Connection` + `owner/repo`).
+- [x] Git-Analyse (Branches, Commits, uncommitted Changes, letzte Aktivität) – ausschließlich lesend.
+- [x] Gemeinsames Interface `RepoHost` (Repos auflisten, Issues, Pull Requests, Releases, CI-Status) mit zwei Implementierungen:
   - `integrations/github/` – GitHub REST API.
   - `integrations/forgejo/` – Forgejo REST API, mehrere Instanzen.
-- [ ] Remote-Repos ohne lokale Kopie: Analyse über API bzw. `git clone --mirror` in einen Hermann-Cache (read-only).
-- [ ] Rate-Limits beachten (GitHub), Ergebnisse cachen; Abgleich als Hintergrundjob.
-- [ ] Offene Issues/PRs fließen in Projektstatus und „Welche Aufgaben sind noch offen?“ ein.
-- [ ] Analyzer: `composer.json/lock`, `pyproject.toml`; Symfony (Bundles, Services-Config), Contao (DCA).
-- [ ] Veraltete Abhängigkeiten (`composer outdated` / PyPI-Abgleich) in kontrollierter Ausführung, keine freie Shell.
-- [ ] ProjectSnapshot speichern → Verlauf, „lange nicht verändert“.
-- [ ] Docs/ADRs der Projekte in den Wissensindex aufnehmen (Wiederverwendung Phase 4).
-- [ ] Coding Agent: Projektstatus, Empfehlungen für nächste Schritte.
+- [x] Remote-Repos ohne lokale Kopie: Analyse über API bzw. `git clone --mirror` in einen Hermann-Cache (read-only).
+- [x] Rate-Limits beachten (GitHub), Ergebnisse cachen; Abgleich als Hintergrundjob.
+- [x] Offene Issues/PRs fließen in Projektstatus und „Welche Aufgaben sind noch offen?“ ein.
+- [x] Analyzer: `composer.json/lock`, `pyproject.toml`; Symfony (Bundles, Services-Config), Contao (DCA).
+- [x] Veraltete Abhängigkeiten (`composer outdated` / PyPI-Abgleich) in kontrollierter Ausführung, keine freie Shell.
+- [x] ProjectSnapshot speichern → Verlauf, „lange nicht verändert“.
+- [x] Docs/ADRs der Projekte in den Wissensindex aufnehmen (Wiederverwendung Phase 4).
+- [x] Coding Agent: Projektstatus, Empfehlungen für nächste Schritte.
 
-**Abnahme:** H-008.
+**Abnahme:** H-008 – technisch erfüllt (Smoke-Test an hermann-ai selbst, Forgejo-Testinstanz); GitHub nur gegen nachgebildete API getestet (echter Test braucht Fine-grained Token). Offen: npm/package.json-Abhängigkeiten, bewusste Versions-Pins (z. B. `av<16`) dem Agenten erklären.
 
 ### Phase 6 – Automatisierung (ca. 2–3 Wochen)
 - [ ] arq-Worker mit Cron-Jobs; Workflow-Entität (aktiv/inaktiv, Zeitplan, Log).

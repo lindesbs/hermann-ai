@@ -186,8 +186,9 @@ TOOLS: dict[str, ToolSpec] = {
 
 from app.tools.knowledge import TOOLS as KNOWLEDGE_TOOLS
 from app.tools.nextcloud import TOOLS as NEXTCLOUD_TOOLS
+from app.tools.projects import TOOLS as PROJECT_TOOLS
 
-TOOLS.update({t.name: t for t in [*NEXTCLOUD_TOOLS, *KNOWLEDGE_TOOLS]})
+TOOLS.update({t.name: t for t in [*NEXTCLOUD_TOOLS, *KNOWLEDGE_TOOLS, *PROJECT_TOOLS]})
 
 
 # --- Gateway ---------------------------------------------------------------------------------------------------

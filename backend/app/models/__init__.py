@@ -204,3 +204,46 @@ class DocumentChunk(Base):
         "setweight(to_tsvector('german'::regconfig, coalesce(title, '') || ' ' || coalesce(heading, '')), 'A') || "
         "setweight(to_tsvector('german'::regconfig, text), 'B')", persisted=True,
     ))
+
+
+# --- Projekte (Phase 5, ADR-0007) -------------------------------------------------------------------------------
+
+
+class Project(Base):
+    __tablename__ = "projects"
+
+    id: Mapped[uuid.UUID] = _id()
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    description: Mapped[str | None] = mapped_column(Text)
+    local_path: Mapped[str | None] = mapped_column(String(1000))  # absolut, Git-Arbeitsverzeichnis
+    connection: Mapped[str | None] = mapped_column(String(100))  # Name der Connection (github|forgejo)
+    repo: Mapped[str | None] = mapped_column(String(200))  # owner/name
+    default_branch: Mapped[str | None] = mapped_column(String(200))
+    knowledge_source_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("data_sources.id", ondelete="SET NULL"))
+    sync_status: Mapped[str] = mapped_column(String(20), default="idle", server_default="idle")
+    # idle | queued | syncing | error | rate_limited
+    sync_error: Mapped[str | None] = mapped_column(Text)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+
+
+class ProjectSnapshot(Base):
+    __tablename__ = "project_snapshots"
+    __table_args__ = (Index("ix_project_snapshots_project_created", "project_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _id()
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB)  # Schema: docs/development/phase5-contract.md
+    summary: Mapped[str] = mapped_column(Text)
+
+
+class DependencyCache(Base):
+    """Neueste stabile Version je Paket (Packagist/PyPI), 24 h gültig. latest NULL = unbekannt/nicht gefunden."""
+
+    __tablename__ = "dependency_cache"
+
+    ecosystem: Mapped[str] = mapped_column(String(20), primary_key=True)  # composer | pypi
+    name: Mapped[str] = mapped_column(String(200), primary_key=True)
+    latest: Mapped[str | None] = mapped_column(String(100))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

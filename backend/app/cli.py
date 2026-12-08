@@ -111,18 +111,22 @@ class ConnectionType(StrEnum):
 async def _check(conn: Connection) -> str | None:
     """Prüft die Verbindung; None = ok, sonst Fehlermeldung. Setzt status/last_check_at."""
     from app.integrations.nextcloud import NextcloudAuth, NextcloudError, caldav_client
+    from app.integrations.repohost import RepoHostError, host_from_connection
 
     error = None
-    if conn.type != "nextcloud":
-        error = f"Test für Typ „{conn.type}“ ist noch nicht implementiert."
-    else:
+    if conn.type == "nextcloud":
         auth = NextcloudAuth(conn.base_url, conn.username or "", crypto.decrypt(conn.secret_encrypted))
         try:
             await caldav_client.check(auth)
         except NextcloudError as exc:
             error = str(exc)
-    if conn.type == "nextcloud":
-        conn.status, conn.last_check_at = ("error" if error else "ok"), datetime.now(UTC)
+    else:  # github | forgejo
+        try:
+            login = await host_from_connection(conn).check()
+            conn.username = conn.username or login  # Forgejo: Benutzername für git clone
+        except RepoHostError as exc:
+            error = exc.message
+    conn.status, conn.last_check_at = ("error" if error else "ok"), datetime.now(UTC)
     return error
 
 
@@ -130,11 +134,19 @@ async def _check(conn: Connection) -> str | None:
 def connection_add(
     type: ConnectionType,
     name: str = typer.Option(..., help="Eindeutiger Name, z. B. „nextcloud“"),
-    url: str = typer.Option(..., help="Basis-URL, z. B. https://cloud.example.org"),
-    user: str = typer.Option(None, help="Benutzername (Nextcloud)"),
+    url: str = typer.Option(None, help="Basis-URL, z. B. https://cloud.example.org (GitHub: Standard "
+                                       "https://github.com, Enterprise: https://ghe.example.org)"),
+    user: str = typer.Option(None, help="Benutzername (Nextcloud; bei GitHub/Forgejo optional, wird beim Test "
+                                       "ermittelt)"),
     password_stdin: bool = typer.Option(False, "--password-stdin", help="Passwort/Token von stdin lesen"),
 ) -> None:
-    """Zugang anlegen. Das Passwort (Nextcloud: App-Passwort) wird verdeckt abgefragt, nie als Argument."""
+    """Zugang anlegen. Das Passwort (Nextcloud: App-Passwort, GitHub/Forgejo: Token nur lesend) wird verdeckt
+    abgefragt, nie als Argument."""
+    if url is None and type == ConnectionType.github:
+        url = "https://github.com"
+    if url is None:
+        typer.echo("--url ist erforderlich.", err=True)
+        raise typer.Exit(1)
     url = url.strip().rstrip("/")
     if not url.startswith(("http://", "https://")):
         typer.echo("Die URL muss mit http:// oder https:// beginnen.", err=True)
@@ -185,7 +197,7 @@ def connection_list() -> None:
 
 @connection_app.command("test")
 def connection_test(name: str) -> None:
-    """Verbindung prüfen (Nextcloud: Anmeldung und Kalenderzugriff)."""
+    """Verbindung prüfen (Nextcloud: Anmeldung und Kalenderzugriff; GitHub/Forgejo: Token-Anmeldung)."""
 
     async def go(session: AsyncSession) -> tuple[bool, str | None]:
         conn = await session.scalar(select(Connection).where(Connection.name == name))

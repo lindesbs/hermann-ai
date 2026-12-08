@@ -50,6 +50,19 @@ watch(currentId, (id) => {
   if (id && route.params.id !== id) void router.replace(`/c/${id}`)
 })
 
+// `/?frage=…` (e.g. from a project page) prefills the input without sending; the param is then removed.
+watch(
+  () => route.query.frage,
+  async (q) => {
+    if (typeof q !== 'string' || !q.trim()) return
+    input.value = q
+    void router.replace({ path: route.path })
+    await nextTick()
+    inputEl.value?.focus()
+  },
+  { immediate: true },
+)
+
 // Auto-scroll while the answer streams in.
 watch(
   () => items.value.map((i) => (i.kind === 'message' ? i.content.length : 0)).reduce((a, b) => a + b, items.value.length),

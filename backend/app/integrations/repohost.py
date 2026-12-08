@@ -71,7 +71,32 @@ class RepoHost(Protocol):
     def clone_auth(self) -> tuple[str, str]: ...  # (benutzer, token) für git clone --mirror über HTTPS
 
 
-async def get_repo_host(session, name: str) -> RepoHost:  # noqa: ANN001
+def host_from_connection(conn) -> RepoHost:
+    """Implementierung zu einer geladenen Connection (entschlüsselt das Secret). RepoHostError 409 bei Problemen."""
+    from app.core import crypto
+    from app.integrations.forgejo import ForgejoHost
+    from app.integrations.github import GitHubHost
+
+    impl = {"github": GitHubHost, "forgejo": ForgejoHost}.get(conn.type)
+    if impl is None:
+        raise RepoHostError(f"Verbindung „{conn.name}“ ist vom Typ „{conn.type}“, erwartet github oder forgejo.", 409)
+    try:
+        token = crypto.decrypt(conn.secret_encrypted)
+    except crypto.InvalidToken:
+        raise RepoHostError(f"Das Token der Verbindung „{conn.name}“ kann nicht entschlüsselt werden "
+                            "(Schlüsseldatei geändert?). Bitte die Verbindung neu anlegen.", 409) from None
+    return impl(conn.name, conn.base_url, token, conn.username)
+
+
+async def get_repo_host(session, name: str) -> RepoHost:
     """Connection (type github|forgejo) laden, entschlüsseln, passende Implementierung liefern.
-    Fehlt sie → RepoHostError(…, 409). Implementiert von Worker B."""
-    raise NotImplementedError
+    Fehlt sie → RepoHostError(…, 409)."""
+    from sqlalchemy import select
+
+    from app.models import Connection
+
+    conn = await session.scalar(select(Connection).where(Connection.name == name))
+    if conn is None:
+        raise RepoHostError(f"Verbindung „{name}“ nicht gefunden. Bitte lokal mit „hermann connection add "
+                            "github|forgejo --name … --url …“ anlegen.", 409)
+    return host_from_connection(conn)

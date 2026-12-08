@@ -10,7 +10,7 @@ cd frontend
 pnpm install
 pnpm dev        # http://127.0.0.1:5173, /api wird an http://127.0.0.1:8000 weitergeleitet
 pnpm build      # vue-tsc Typprüfung + Produktionsbuild nach dist/
-pnpm test       # vitest (SSE-Parser, streamChat mit fetch-Mock, Markdown-Strip, Memory-Client/-Helfer, memory_saved im Chat, Wissen-Client/-Helfer, Zitat-Links, sources im Chat)
+pnpm test       # vitest (SSE-Parser, streamChat mit fetch-Mock, Markdown-Strip, Memory-Client/-Helfer, memory_saved im Chat, Wissen-Client/-Helfer, Zitat-Links, sources im Chat, Projekte-Client/-Helfer)
 ```
 
 Beim ersten Aufruf (und bei jedem 401) fragt ein Dialog nach dem API-Token.
@@ -25,6 +25,7 @@ Token erzeugen: `uv run hermann token create <name>` im Ordner `backend`. Das To
 | `src/services/sse.ts` | `SseParser` (inkrementell, chunk-sicher) und `streamChat()` (POST `/chat` per fetch, Abbruch über `AbortSignal`) |
 | `src/services/memory.ts` | Reine Helfer fürs Gedächtnis: Gruppierung/Sortierung nach Kategorie, Tags parsen, Validierung (deutsch), Datum de-DE |
 | `src/services/knowledge.ts` | Helfer fürs Wissen: Status-Labels, Polling-Entscheidung, Globs parsen, Quellen-Label/-Zusammenführung, Validierung, `openDocument()` |
+| `src/services/projects.ts` | Helfer für Projekte: Status-/CI-/Severity-Labels, Polling-Entscheidung, relative Zeit (de-DE), Filter/Sortierung, Abhängigkeiten nach Schwere, Repo-Filter, Validierung, Verlaufsreihen + Balkengeometrie |
 | `src/services/markdown.ts` | Markdown-Rendering (optional mit klickbaren `[n]`-Zitaten) und `stripMarkdown()` für die Sprachausgabe |
 | `src/stores/auth.ts` | Token-Zustand |
 | `src/composables/useChat.ts` | Gespräche, Streaming, Tool-Hinweise, Freigaben (H-010), Modus think/fast |
@@ -32,7 +33,9 @@ Token erzeugen: `uv run hermann token create <name>` im Ordner `backend`. Das To
 | `src/views/ChatView.vue` | Chat-Ansicht (Route `/` und `/c/:id`) |
 | `src/views/MemoryView.vue` | Gedächtnis (Route `/gedaechtnis`, Detail `/gedaechtnis/:id`) |
 | `src/views/KnowledgeView.vue` | Wissen (Route `/wissen`): Quellen, Dokumente, Suche |
-| `src/components/` | Gesprächsliste, Nachricht, Freigabekarte, Mikrofon-Button, Token-Dialog, Spracheinstellungen, Memory-Karte, Memory-Dialog, Quellen-Karte, Quellen-Dialog |
+| `src/views/ProjectsView.vue` | Projekte (Route `/projekte`): Liste, Filter, Sortierung |
+| `src/views/ProjectDetailView.vue` | Projektdetail (Route `/projekte/:id`) |
+| `src/components/` | Gesprächsliste, Nachricht, Freigabekarte, Mikrofon-Button, Token-Dialog, Spracheinstellungen, Memory-Karte, Memory-Dialog, Quellen-Karte, Quellen-Dialog, Projekt-Karte, Projekt-Dialog |
 
 ## Sprache
 
@@ -81,3 +84,30 @@ Vertrag: `phase4-contract.md`, ADR-0006.
 - `[n]` im Antworttext wird über eine markdown-it-Core-Regel zu einem Link mit Tooltip (nur bekannte Nummern, nicht in Code);
   Klick öffnet das Dokument (PDF an der Seite).
 - Beim erneuten Öffnen eines Gesprächs kommen die Quellen aus `messages[].sources` (fehlt das Feld → keine Quellen).
+
+## Projekte (Phase 5)
+
+Vertrag: `phase5-contract.md`, ADR-0007. Hermann liest Projekte nur, ändert nie etwas.
+
+- Navigation *… / Projekte*. Ohne Projekte erklärt ein Leerzustand, was ein Projekt ist (lokal und/oder GitHub/Forgejo).
+- Projektkarte: Name (Link zum Detail), Beschreibung, Ort (lokal/Remote), Status (*Bereit*, *Eingereiht*,
+  *Synchronisiert gerade…*, *Fehler*, *Rate-Limit erreicht*), *lange inaktiv*, letzter Commit relativ („vor 3 Tagen“,
+  `Intl.RelativeTimeFormat`, Tooltip mit de-DE-Datum), Zähler (offene Issues, PRs, uncommitted Änderungen, veraltete
+  Abhängigkeiten; `null` → „–“), `sync_error`. Aktionen: *Synchronisieren*, *Bearbeiten*, *Entfernen* (Rückfrage: Verlauf,
+  Spiegel-Klon und Wissensquelle werden gelöscht, lokale Dateien bleiben unberührt).
+- Filter-Chips *Alle / Inaktiv / mit offenen PRs / mit Updates* mit Zählern, Sortierung nach Name oder letztem Commit
+  (Projekte ohne Commit-Datum immer zuletzt). Beides clientseitig.
+- Polling wie bei Wissen: solange ein Projekt `queued`/`syncing` ist, alle 3 s (`shouldPollProjects()`, `POLL_MS`), in Liste und Detail.
+- *Projekt hinzufügen*: Name, Beschreibung, lokaler Pfad (absolut) und/oder Remote. Verbindungen aus `GET /connections`
+  (nur `github`/`forgejo`), danach Repos aus `/connections/{name}/repos` als Auswahlliste mit Filterfeld; die Wahl eines
+  Repos füllt leeren Namen/leere Beschreibung vor. Checkbox *Dokumentation in Wissensbasis aufnehmen* (`index_docs`, nur beim Anlegen).
+  422/409-Meldungen des Servers erscheinen im Dialog. *Bearbeiten* schickt per PATCH nur geänderte Felder; geleerte Felder als `null`.
+- Detail `/projekte/:id`: Übersicht (Snapshot-`summary`, Ort, letzter Sync, Fehler); Git (Branch, letzter Commit,
+  Commits 30 Tage, Branch-Tabelle mit vor/zurück, uncommitted Dateien aufklappbar); Remote (CI-Badge, letztes Release,
+  Tabs Issues/Pull Requests aus `remote.items`, Links in neuem Tab mit `rel="noopener noreferrer"`); Stack (Sprachen,
+  Symfony + Bundles, Contao + DCA-Tabellen, composer/pyproject); Abhängigkeiten (Tabelle, Major zuerst); Verlauf
+  (Balken-SVG für Commits 30 Tage und offene Issues aus `/snapshots?limit=30`, ohne Chart-Bibliothek, ab 2 Snapshots).
+  Jeder Snapshot-Teil darf `null` sein → „Kein Remote verbunden“, „Noch nicht geprüft“ usw.; ohne Snapshot „Noch nicht analysiert“.
+- *Im Chat fragen* öffnet `/?frage=<Text>`: ChatView übernimmt den Text („Wie ist der aktuelle Entwicklungsstand von <Name>?“)
+  ins Eingabefeld (ohne zu senden) und entfernt den Parameter wieder aus der URL.
+- Mobil (≤ 720 px) bekommt die Hauptnavigation eine eigene Zeile in der Kopfleiste.

@@ -20,7 +20,9 @@ async def embed(texts: list[str]) -> list[list[float]]:
         return []
     async with httpx.AsyncClient(timeout=TIMEOUT) as client:
         r = await client.post(
-            f"{settings.ollama_url}/api/embed", json={"model": settings.embedding_model, "input": texts}
+            f"{settings.ollama_url}/api/embed", json={"model": settings.embedding_model, "input": texts,
+                  # Ollama-Standard wären 32k Kontext ≈ 4,6 GB VRAM; Chunks/Memories sind < 1k Tokens.
+                  "options": {"num_ctx": 2048}}
         )
         r.raise_for_status()
         vectors = r.json()["embeddings"]

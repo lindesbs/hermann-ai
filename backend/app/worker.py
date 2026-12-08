@@ -2,18 +2,22 @@
 
 Job index_source(source_id, full=False). Gleiche Job-ID je Quelle → höchstens ein Job in der Warteschlange;
 läuft gerade ein Lauf (z. B. per CLI), wird der Job verschoben (Retry).
+Job sync_project(project_id) (Phase 5) analog mit Job-ID je Projekt; Cron sync_all_projects alle 6 h.
 """
 import logging
 import uuid
 from typing import ClassVar
 
-from arq import Retry, create_pool, run_worker
+from arq import Retry, create_pool, cron, run_worker
 from arq.connections import RedisSettings
+from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.db import SessionLocal
+from app.models import Project
 from app.services.knowledge.indexer import SourceBusy
 from app.services.knowledge.indexer import index_source as run_index
+from app.services.projects import sync as project_sync
 
 log = logging.getLogger(__name__)
 
@@ -45,8 +49,44 @@ async def index_source(ctx: dict, source_id: str, full: bool = False) -> dict:
     return stats.__dict__
 
 
+def _sync_job_id(project_id) -> str:
+    return f"sync_project:{project_id}"
+
+
+async def enqueue_sync(project_id: uuid.UUID) -> None:
+    """Projekt-Abgleich einreihen. Wirft bei nicht erreichbarem Redis (OSError/RedisError)."""
+    pool = await create_pool(redis_settings(conn_retries=0, conn_timeout=2))
+    try:
+        await pool.enqueue_job("sync_project", str(project_id), _job_id=_sync_job_id(project_id))
+    finally:
+        await pool.aclose()
+
+
+async def sync_project(ctx: dict, project_id: str) -> dict:
+    async with SessionLocal() as session:
+        try:
+            return await project_sync.sync_project(session, uuid.UUID(project_id))
+        except project_sync.ProjectBusy:
+            raise Retry(defer=15) from None
+        except LookupError:
+            return {"status": "gelöscht"}
+
+
+async def sync_all_projects(ctx: dict) -> dict:
+    """Cron: alle Projekte einreihen (Job-ID je Projekt → keine Doppelläufe)."""
+    async with SessionLocal() as session:
+        projects = list(await session.scalars(select(Project)))
+        for p in projects:
+            p.sync_status = "queued"
+        await session.commit()
+    for p in projects:
+        await ctx["redis"].enqueue_job("sync_project", str(p.id), _job_id=_sync_job_id(p.id))
+    return {"queued": len(projects)}
+
+
 class WorkerSettings:
-    functions: ClassVar = [index_source]
+    functions: ClassVar = [index_source, sync_project]
+    cron_jobs: ClassVar = [cron(sync_all_projects, hour={0, 6, 12, 18}, minute=0, run_at_startup=False)]
     redis_settings = redis_settings()
     keep_result = 0  # sonst blockiert die feste Job-ID ein erneutes Einreihen bis zum Ablauf des Ergebnisses
     max_tries = 20
