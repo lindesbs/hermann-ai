@@ -66,3 +66,7 @@ cd frontend && pnpm test && pnpm build
 Integrationstests gegen lokale Testinstanzen von Nextcloud und Forgejo:
 `infrastructure/compose.nextcloud-test.yaml`, `infrastructure/compose.forgejo-test.yaml`
 (Details in `docs/development/nextcloud.md` und `docs/development/repohosts.md`).
+
+## Lizenz
+
+[GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`).
