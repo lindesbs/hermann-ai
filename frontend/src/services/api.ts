@@ -24,6 +24,7 @@ export type ChatEvent =
       data: { approval_id: string; tool: string; args: Record<string, unknown>; summary: string }
     }
   | { type: 'memory_saved'; data: MemorySaved }
+  | { type: 'sources'; data: { items: SourceRef[] } }
   | { type: 'done'; data: { message_id: string } }
   | { type: 'error'; data: { detail: string } }
 
@@ -40,6 +41,8 @@ export interface Message {
   content: string
   source: Source | null
   created_at: string
+  /** Cited knowledge sources of an assistant message (Phase 4; `[]` otherwise, missing on older servers). */
+  sources?: SourceRef[]
 }
 
 export interface Conversation extends ConversationSummary {
@@ -129,6 +132,92 @@ export function memoryQuery(f: MemoryFilter = {}): string {
   return s ? `?${s}` : ''
 }
 
+// ---- Wissen (Phase 4, docs/development/phase4-contract.md) ----
+export type SourceKind = 'local' | 'webdav'
+export type SourceStatus = 'idle' | 'queued' | 'indexing' | 'error'
+
+export interface DataSource {
+  id: string
+  name: string
+  kind: SourceKind
+  path: string
+  connection: string | null
+  include: string[]
+  exclude: string[]
+  enabled: boolean
+  status: SourceStatus
+  last_indexed_at: string | null
+  last_error: string | null
+  created_at: string
+  document_count: number
+  chunk_count: number
+  error_count: number
+}
+
+export interface SourceInput {
+  name: string
+  kind: SourceKind
+  path: string
+  connection?: string
+  include?: string[]
+  exclude?: string[]
+}
+
+export interface SourcePatch {
+  name?: string
+  include?: string[]
+  exclude?: string[]
+  enabled?: boolean
+}
+
+export interface KnowledgeDocument {
+  id: string
+  source_id: string
+  path: string
+  title: string
+  content_type?: string
+  size: number
+  mtime?: string
+  chunk_count: number
+  error: string | null
+  indexed_at: string | null
+}
+
+export interface DocumentFilter {
+  q?: string
+  errors?: boolean
+}
+
+export interface SearchRequest {
+  query: string
+  source_ids?: string[]
+  limit?: number
+}
+
+export interface SearchHit {
+  chunk_id: string
+  document_id: string
+  source_id: string
+  source_name: string
+  path: string
+  title: string
+  heading: string | null
+  page: number | null
+  snippet: string
+  score: number
+}
+
+/** One cited source in a chat answer (SSE `sources`, persisted per message). */
+export interface SourceRef {
+  n: number
+  document_id: string
+  title: string
+  path: string
+  heading: string | null
+  page: number | null
+  source_name: string
+}
+
 // ---- Client ----
 export class ApiError extends Error {
   constructor(
@@ -205,4 +294,26 @@ export const api = {
   },
   exportMemories: async (format: ExportFormat): Promise<Blob> =>
     (await call(`/memories/export?format=${format}`)).blob(),
+
+  listSources: () => json<DataSource[]>('/sources'),
+  getSource: (id: string) => json<DataSource>(`/sources/${encodeURIComponent(id)}`),
+  createSource: (input: SourceInput) => json<DataSource>('/sources', post(input)),
+  updateSource: (id: string, patch: SourcePatch) =>
+    json<DataSource>(`/sources/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  deleteSource: async (id: string): Promise<void> => {
+    await call(`/sources/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  reindexSource: (id: string, full = false) =>
+    json<{ status: SourceStatus }>(`/sources/${encodeURIComponent(id)}/reindex${full ? '?full=true' : ''}`, post()),
+  listDocuments: (sourceId: string, f: DocumentFilter = {}) => {
+    const p = new URLSearchParams()
+    if (f.q?.trim()) p.set('q', f.q.trim())
+    if (f.errors) p.set('errors', 'true')
+    const qs = p.toString()
+    return json<KnowledgeDocument[]>(`/sources/${encodeURIComponent(sourceId)}/documents${qs ? `?${qs}` : ''}`)
+  },
+  searchKnowledge: (req: SearchRequest) => json<SearchHit[]>('/knowledge/search', post(req)),
+  getDocument: (id: string) => json<KnowledgeDocument>(`/documents/${encodeURIComponent(id)}`),
+  /** Original file; fetched with the auth header, so it can't be a plain link. */
+  documentFile: async (id: string): Promise<Blob> => (await call(`/documents/${encodeURIComponent(id)}/file`)).blob(),
 }

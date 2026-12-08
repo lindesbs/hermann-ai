@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConversationList from '../components/ConversationList.vue'
 import ChatMessage from '../components/ChatMessage.vue'
 import ApprovalCard from '../components/ApprovalCard.vue'
 import MicButton from '../components/MicButton.vue'
-import { useChat } from '../composables/useChat'
+import { sourceListKeys, useChat } from '../composables/useChat'
 import { useVoice } from '../composables/useVoice'
-import type { Source } from '../services/api'
+import type { Source, SourceRef } from '../services/api'
+import { openDocument } from '../services/knowledge'
 import { tokenRequired } from '../stores/auth'
 
 const route = useRoute()
@@ -21,6 +22,15 @@ const input = ref('')
 const inputEl = ref<HTMLTextAreaElement>()
 const listEl = ref<HTMLElement>()
 const sidebarOpen = ref(false)
+const withSourceList = computed(() => sourceListKeys(items.value))
+
+async function openSource(s: SourceRef) {
+  try {
+    await openDocument(s.document_id, s.page)
+  } catch (e) {
+    error.value = `Dokument konnte nicht geöffnet werden: ${e instanceof Error ? e.message : String(e)}`
+  }
+}
 
 // URL is the source of truth for the selected conversation.
 watch(
@@ -114,6 +124,9 @@ function newChat() {
             :content="item.content"
             :source="item.source"
             :streaming="item.streaming"
+            :sources="item.sources"
+            :show-sources="withSourceList.has(item.key)"
+            @open="openSource"
           />
           <p v-else-if="item.kind === 'tool_call'" class="tool-note">
             🔧 Werkzeug <code>{{ item.name }}</code>

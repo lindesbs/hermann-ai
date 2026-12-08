@@ -1,4 +1,4 @@
-import { ref, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import {
   api,
   ApiError,
@@ -10,11 +10,22 @@ import {
   type Mode,
   type Role,
   type Source,
+  type SourceRef,
 } from '../services/api'
+import { mergeSources } from '../services/knowledge'
 import { streamChat } from '../services/sse'
 
 export type ChatItem =
-  | { kind: 'message'; key: string; role: Role; content: string; source: Source | null; streaming?: boolean }
+  | {
+      kind: 'message'
+      key: string
+      role: Role
+      content: string
+      source: Source | null
+      streaming?: boolean
+      /** Cited knowledge sources. Live: all assistant segments of one reply share the same array. */
+      sources?: SourceRef[]
+    }
   | { kind: 'tool_call'; key: string; name: string; args: Record<string, unknown> }
   | ({ kind: 'memory'; key: string } & MemorySaved)
   | {
@@ -91,6 +102,7 @@ async function openConversation(id: string): Promise<void> {
       role: m.role,
       content: m.content,
       source: m.source,
+      sources: m.sources ?? [],
     }))
     // Approvals still waiting in this conversation are shown at the end.
     items.value.push(...pending.value.filter((a) => a.conversation_id === id).map(approvalItem))
@@ -126,6 +138,8 @@ async function send(text: string, source: Source = 'text'): Promise<string | nul
   let current = null as MsgItem | null
   let answer = ''
   let completed = false
+  // Sources of this reply; numbering runs on across several searches, so one list serves every segment.
+  const replySources = reactive<SourceRef[]>([])
   try {
     for await (const ev of streamChat(
       { conversation_id: currentId.value, message, mode: mode.value, source },
@@ -140,7 +154,15 @@ async function send(text: string, source: Source = 'text'): Promise<string | nul
           break
         case 'token':
           if (!current) {
-            items.value.push({ kind: 'message', key: key(), role: 'assistant', content: '', source: null, streaming: true })
+            items.value.push({
+              kind: 'message',
+              key: key(),
+              role: 'assistant',
+              content: '',
+              source: null,
+              streaming: true,
+              sources: replySources,
+            })
             current = items.value[items.value.length - 1] as MsgItem // reactive proxy
           }
           current.content += ev.data.text
@@ -169,6 +191,9 @@ async function send(text: string, source: Source = 'text'): Promise<string | nul
           // Small note only; does not split the answer text that may still be streaming.
           items.value.push({ kind: 'memory', key: key(), ...ev.data })
           break
+        case 'sources':
+          mergeSources(replySources, ev.data.items)
+          break
         case 'done':
           completed = true
           break
@@ -190,6 +215,25 @@ async function send(text: string, source: Source = 'text'): Promise<string | nul
   }
   void refreshConversations() // updated_at / title changed
   return completed ? answer : null
+}
+
+/**
+ * Keys of the messages that show the "Quellen" list: an assistant message with sources, unless a later
+ * segment of the same reply shares the same (live) list – then only the last segment shows it.
+ */
+export function sourceListKeys(list: ChatItem[]): Set<string> {
+  const keys = new Set<string>()
+  const seen = new Set<SourceRef[]>()
+  for (let i = list.length - 1; i >= 0; i--) {
+    const it = list[i]
+    if (it.kind !== 'message') continue
+    if (it.role === 'user') seen.clear()
+    else if (it.role === 'assistant' && it.sources?.length && !seen.has(it.sources)) {
+      seen.add(it.sources)
+      keys.add(it.key)
+    }
+  }
+  return keys
 }
 
 function stop(): void {

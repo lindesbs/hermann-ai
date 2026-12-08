@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
 import ChatView from './views/ChatView.vue'
 import MemoryView from './views/MemoryView.vue'
+import KnowledgeView from './views/KnowledgeView.vue'
 import './style.css'
 
 const router = createRouter({
@@ -12,6 +13,7 @@ const router = createRouter({
     { path: '/c/:id', name: 'conversation', component: ChatView },
     { path: '/gedaechtnis', name: 'memory', component: MemoryView },
     { path: '/gedaechtnis/:id', name: 'memory-detail', component: MemoryView },
+    { path: '/wissen', name: 'knowledge', component: KnowledgeView },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

@@ -13,6 +13,8 @@ const showPending = ref(false)
 const showSettings = ref(false)
 const route = useRoute()
 const inMemory = computed(() => route.path.startsWith('/gedaechtnis'))
+const inKnowledge = computed(() => route.path.startsWith('/wissen'))
+const inChat = computed(() => !inMemory.value && !inKnowledge.value)
 
 async function loadAll() {
   if (tokenRequired.value) return
@@ -29,9 +31,12 @@ function logout() {
   <header class="topbar">
     <h1>Hermann</h1>
     <nav class="main-nav" aria-label="Bereiche">
-      <RouterLink to="/" :class="{ active: !inMemory }" :aria-current="!inMemory ? 'page' : undefined">Chat</RouterLink>
+      <RouterLink to="/" :class="{ active: inChat }" :aria-current="inChat ? 'page' : undefined">Chat</RouterLink>
       <RouterLink to="/gedaechtnis" :class="{ active: inMemory }" :aria-current="inMemory ? 'page' : undefined">
         Gedächtnis
+      </RouterLink>
+      <RouterLink to="/wissen" :class="{ active: inKnowledge }" :aria-current="inKnowledge ? 'page' : undefined">
+        Wissen
       </RouterLink>
     </nav>
     <div class="topbar-actions">

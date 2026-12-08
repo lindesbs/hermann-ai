@@ -196,6 +196,35 @@ hr { border: none; border-top: 1px solid var(--border); margin: 0.75rem 0; }
 .memory-dialog .field-error { color: var(--danger); }
 .memory-dialog textarea { resize: vertical; }
 
+/* Wissen */
+button.link { background: transparent; border: none; padding: 0; color: var(--accent); text-align: left; text-decoration: underline; }
+.knowledge-search { flex-direction: row; }
+.knowledge-search input[type='search'] { flex: 1; }
+.source-card.disabled { opacity: 0.75; }
+.source-card p { margin: 0.2em 0; }
+.source-path code, .source-path { word-break: break-all; }
+.source-error { margin: 0.2em 0; }
+.warn-text { color: var(--warn); }
+.status { font-size: 0.8em; padding: 0.05em 0.6em; border-radius: 1em; border: 1px solid var(--border); background: var(--surface-2); }
+.status.queued, .status.indexing { border-color: var(--accent); color: var(--accent); }
+.status.indexing::before { content: '⟳ '; }
+.status.error { border-color: var(--danger); color: var(--danger); }
+.doc-list { margin-top: 0.5rem; border-top: 1px solid var(--border); padding-top: 0.4rem; }
+.doc-list ul { list-style: none; padding: 0; margin: 0.4rem 0 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.doc-list li { display: flex; flex-direction: column; }
+.doc-list small { word-break: break-all; }
+.search-hits ol { list-style: none; padding: 0; margin: 0; }
+.hit .content { font-size: 0.95em; }
+.kind-choice { border: none; padding: 0; margin: 0; display: flex; gap: 1rem; flex-wrap: wrap; }
+.kind-choice legend { padding: 0; margin-bottom: 0.2rem; }
+
+/* Sources below a chat answer */
+.msg-sources { margin-top: 0.5rem; border-top: 1px solid var(--border); padding-top: 0.3rem; font-size: 0.85em; }
+.msg-sources h4 { margin: 0; font-size: 1em; color: var(--muted); }
+.msg-sources ol { list-style: none; padding: 0; margin: 0.2rem 0 0; }
+.md a.cite { text-decoration: none; font-size: 0.85em; vertical-align: super; line-height: 0; }
+.md a.cite:hover, .md a.cite:focus-visible { text-decoration: underline; }
+
 @media (max-width: 720px) {
   .main-nav a { padding: 0.3em 0.4em; }
   .chat-layout { grid-template-columns: 1fr; }
