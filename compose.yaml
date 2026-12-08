@@ -1,0 +1,52 @@
+# Hermann im Container-Betrieb. Ollama läuft auf dem Host (GPU), alles andere hier.
+# Start:  cp .env.example .env  &&  docker compose up -d
+# Token:  docker compose exec backend hermann token create mein-pc
+# Danach: http://127.0.0.1:8080
+name: hermann
+
+x-backend: &backend
+  image: ghcr.io/lindesbs/hermann-backend:${HERMANN_VERSION:-latest}
+  restart: unless-stopped
+  environment:
+    HERMANN_DATABASE_URL: postgresql+asyncpg://hermann:${POSTGRES_PASSWORD:-hermann}@postgres:5432/hermann
+    HERMANN_REDIS_URL: redis://redis:6379
+    HERMANN_OLLAMA_URL: ${HERMANN_OLLAMA_URL:-http://host.docker.internal:11434}
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  volumes:
+    - hermann-data:/data  # secret.key (Zugangsdaten-Schlüssel!), Spiegel-Repos, Whisper-Modell
+    - ${HERMANN_FILES_DIR:-./dateien}:/dateien:ro  # lokale Projekte/Dokumente, im Container unter /dateien
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  backend:
+    <<: *backend
+  worker:
+    <<: *backend
+    command: ["hermann-worker"]
+  frontend:
+    image: ghcr.io/lindesbs/hermann-frontend:${HERMANN_VERSION:-latest}
+    restart: unless-stopped
+    ports: ["127.0.0.1:${HERMANN_PORT:-8080}:80"]  # nur lokal erreichbar
+    depends_on: [backend]
+  postgres:
+    image: docker.io/pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hermann
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hermann}
+      POSTGRES_DB: hermann
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hermann"]
+      interval: 5s
+  redis:
+    image: docker.io/library/redis:7-alpine
+    restart: unless-stopped
+
+volumes:
+  hermann-data:
+  pgdata:

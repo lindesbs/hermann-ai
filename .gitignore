@@ -10,3 +10,5 @@ frontend/dist/
 backups/
 backend/.env.nctest
 backend/.env.fjtest
+/.env
+/dateien/
