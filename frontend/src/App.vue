@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import TokenDialog from './components/TokenDialog.vue'
+import VoiceSettings from './components/VoiceSettings.vue'
+import { useChat } from './composables/useChat'
+import { useVoice } from './composables/useVoice'
+import { forgetToken, tokenRequired } from './stores/auth'
+
+const { pending, refreshConversations, refreshPending } = useChat()
+const { loadVoices } = useVoice()
+const showPending = ref(false)
+const showSettings = ref(false)
+
+async function loadAll() {
+  if (tokenRequired.value) return
+  await Promise.all([refreshConversations(), refreshPending(), loadVoices()])
+}
+onMounted(loadAll)
+
+function logout() {
+  if (confirm('Gespeichertes Token aus diesem Browser entfernen?')) forgetToken()
+}
+</script>
+
+<template>
+  <header class="topbar">
+    <h1>Hermann</h1>
+    <div class="topbar-actions">
+      <div class="popover-anchor">
+        <button
+          type="button"
+          :aria-expanded="showPending"
+          aria-controls="pending-list"
+          :aria-label="`Offene Freigaben: ${pending.length}`"
+          @click="showPending = !showPending"
+        >
+          Freigaben <span class="badge" :class="{ active: pending.length > 0 }">{{ pending.length }}</span>
+        </button>
+        <div v-if="showPending" id="pending-list" class="popover">
+          <p v-if="pending.length === 0">Keine offenen Freigaben.</p>
+          <ul v-else>
+            <li v-for="a in pending" :key="a.id">
+              <RouterLink :to="`/c/${a.conversation_id}`" @click="showPending = false">{{ a.summary }}</RouterLink>
+              <small>{{ a.tool }} · {{ new Date(a.created_at).toLocaleString('de-DE') }}</small>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="popover-anchor">
+        <button
+          type="button"
+          :aria-expanded="showSettings"
+          aria-controls="settings"
+          @click="showSettings = !showSettings"
+        >
+          Einstellungen
+        </button>
+        <div v-if="showSettings" id="settings" class="popover">
+          <VoiceSettings />
+          <hr />
+          <button type="button" class="danger" @click="logout">Token vergessen / abmelden</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <RouterView />
+  <TokenDialog @saved="loadAll" />
+</template>

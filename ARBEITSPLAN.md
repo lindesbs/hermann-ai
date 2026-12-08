@@ -73,22 +73,22 @@ Ergebnis-Kurzfassung (Details ADR-0002): Chat `gemma4:e4b` mit Thinking (10/10 T
 **Ergebnis:** Festgelegte Modelle und dokumentierte Grundsatzentscheidungen.
 
 ### Phase 1 – Technisches Fundament (ca. 2–3 Wochen)
-- [ ] Repo-Struktur nach idea.md §6 (`backend/`, `frontend/`, `infrastructure/`, `docs/`).
-- [ ] Backend: FastAPI, Pydantic Settings (`core/config.py`), Logging, `pyproject.toml`, pytest.
-- [ ] PostgreSQL + pgvector, SQLAlchemy + Alembic; Tabellen: Conversation, Message, AuditLog, Approval.
-- [ ] Ollama-Adapter (`integrations/ollama/`), Orchestrator-Grundgerüst mit Pydantic AI.
-- [ ] **Tool Gateway**: Tool-Registry, serverseitige Parametervalidierung, Berechtigung pro Tool, Approval-Flow, Audit-Log.
-- [ ] API: `POST /chat` (SSE-Streaming), `GET /conversations`, `GET /conversations/{id}`.
-- [ ] Token-Zugriff:
+- [x] Repo-Struktur nach idea.md §6 (`backend/`, `frontend/`, `infrastructure/`, `docs/`).
+- [x] Backend: FastAPI, Pydantic Settings (`core/config.py`), (Logging-Konfiguration offen), `pyproject.toml`, pytest.
+- [x] PostgreSQL + pgvector, SQLAlchemy + Alembic; Tabellen: Conversation, Message, AuditLog, Approval.
+- [x] Ollama-Adapter (`integrations/ollama/`), Orchestrator-Grundgerüst mit Pydantic AI.
+- [x] **Tool Gateway**: Tool-Registry, serverseitige Parametervalidierung, Berechtigung pro Tool, Approval-Flow, Audit-Log.
+- [x] API: `POST /chat` (SSE-Streaming), `GET /conversations`, `GET /conversations/{id}`.
+- [x] Token-Zugriff:
   - Tabelle `ApiToken`: `id`, `name`, `token_hash` (SHA-256, Klartext wird nie gespeichert), `created_at`, `last_used_at`, `revoked_at`.
   - CLI (`hermann token create <name>` / `list` / `revoke <id>`), schreibt direkt in die DB; Klartext-Token wird nur einmal ausgegeben.
   - FastAPI-Dependency prüft Bearer-Token auf allen Routen (außer `/health`); Vergleich in konstanter Zeit; ungültig → 401.
   - Audit-Log vermerkt das verwendete Token.
   - Frontend: Token einmalig eingeben, im Browser speichern; bei 401 erneut abfragen. SSE mit `fetch`-Streaming statt `EventSource` (damit der Header mitgeht).
   - Test: Zugriff ohne/mit widerrufenem Token wird abgelehnt.
-- [ ] Frontend: Vue 3 + TS, Chat-View mit Streaming, Gesprächsliste, Freigabe-Dialog.
-- [ ] `compose.yaml` (Podman/Docker, GPU-Durchreichung für Ollama): api, worker-Platzhalter, postgres, redis, ollama; alle Ports nur auf `127.0.0.1`; Backup-Skript (pg_dump).
-- [ ] CI: Lint, Tests.
+- [x] Frontend: Vue 3 + TS, Chat-View mit Streaming, Gesprächsliste, Freigabe-Dialog.
+- [x] `compose.yaml` (Podman/Docker, GPU-Durchreichung für Ollama): api, worker-Platzhalter, postgres, redis, ollama; alle Ports nur auf `127.0.0.1`; Backup-Skript (pg_dump).
+- [ ] CI: Lint, Tests (lokal grün: `uv run pytest`, `ruff`, `pnpm build/test`; CI-Pipeline fehlt noch).
 
 **Abnahme:** H-001, H-010 (technisch erzwungene Freigabe an einem Dummy-Schreib-Tool).
 
@@ -107,12 +107,13 @@ Langzeitgedächtnis: Hermann merkt sich Fakten, Vorlieben und Entscheidungen –
 **Abnahme (neu):** H-011 – Memories werden nach Kategorien geordnet angezeigt, sind bearbeit- und löschbar, und Hermann nutzt sie erkennbar in Antworten.
 
 ### Phase 2 – Kommunikation und Sprache (ca. 2 Wochen)
-- [ ] `speech/`-Modul mit Adapter-Interface (STT, TTS).
-- [ ] faster-whisper (STT), Piper (TTS) als Implementierungen.
-- [ ] API: `POST /speech/transcribe`, `POST /speech/synthesize`.
-- [ ] Frontend: Mikrofon (Push-to-Talk zuerst), Anzeige erkannter Text, Umschalten Sprache/Tastatur, Abbruch der Wiedergabe.
-- [ ] Gemeinsamer Dialogkern: Sprache landet als normale Nachricht im selben Chat-Endpunkt.
-- [ ] VRAM-/Latenztest im Zusammenspiel mit dem Chatmodell.
+- [x] `speech/`-Modul mit Adapter-Interface (STT, TTS).
+- [x] faster-whisper (STT), Piper (TTS) als Implementierungen.
+- [x] API: `POST /speech/transcribe`, `POST /speech/synthesize`.
+- [x] Frontend: Mikrofon (Push-to-Talk zuerst), Anzeige erkannter Text, Umschalten Sprache/Tastatur, Abbruch der Wiedergabe.
+- [x] Gemeinsamer Dialogkern: Sprache landet als normale Nachricht im selben Chat-Endpunkt.
+- [x] VRAM-/Latenztest im Zusammenspiel mit dem Chatmodell (STT warm 0,2 s, TTS 0,1 s; `docs/development/speech.md`).
+- [ ] Test im Browser mit echtem Mikrofon (manuell durch Benutzer).
 
 **Abnahme:** H-002, H-003.
 

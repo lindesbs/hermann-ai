@@ -48,3 +48,14 @@ Antwort: `text/event-stream`. Jedes Event: `event: <typ>\ndata: <json>\n\n`
   wird im Eingabefeld angezeigt und automatisch gesendet (`source: "voice"`).
 - Antwort auf Spracheingabe wird nach `done` per `/speech/synthesize` vorgelesen (abschaltbar).
 - Stop-Button bricht Wiedergabe sofort ab; neue Spracheingabe bricht laufende Wiedergabe ebenfalls ab.
+
+## Präzisierungen nach Umsetzung (08.12.2026)
+- Der Chat-Stream endet nach `approval_required` normal mit `done`; das Modell sagt, dass die Aktion zur Freigabe liegt.
+  Nach Freigabe wird das Ergebnis als `tool`-Nachricht gespeichert; Hermann antwortet erst bei der nächsten Nachricht darauf.
+- Die Freigabe existiert in der DB, bevor `approval_required` gesendet wird. Status `approved` wird derzeit nicht verwendet
+  (approve führt sofort aus → `executed|failed`).
+- Unbekannte `conversation_id` bei `POST /chat` → `404` vor Stream-Beginn. `DELETE` unbekannter Gespräche → `404`.
+- `GET /approvals` ohne `status` → alle, neueste zuerst.
+- `/speech/transcribe`: leere Aufnahme → `{"text": "", "language", "duration"}`; nicht dekodierbar → `422`; > 25 MB → `413`.
+  `/speech/synthesize`: unbekannte Stimme → `404`.
+- Bei `error` nach bereits gestreamtem Text wird der Teiltext nicht garantiert gespeichert.

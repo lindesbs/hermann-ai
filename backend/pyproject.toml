@@ -40,6 +40,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
+markers = ["ollama: braucht echten Ollama (HERMANN_TEST_OLLAMA=1)"]
 
 [tool.ruff]
 line-length = 120
