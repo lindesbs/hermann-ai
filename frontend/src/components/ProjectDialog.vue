@@ -159,7 +159,7 @@ function submit() {
           connError ||
           (connections.length
             ? 'Hermann liest Issues, PRs, Releases und CI-Status nur.'
-            : 'Keine GitHub-/Forgejo-Verbindung eingerichtet – anlegen mit „hermann connection add“.')
+            : 'Keine GitHub-/Forgejo-Verbindung eingerichtet – anlegen unter Einstellungen → Verbindungen.')
         }}
       </small>
 

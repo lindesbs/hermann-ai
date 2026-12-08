@@ -479,8 +479,8 @@ async def test_connections_endpoints(auth, session, host):
     r = await auth.get("/connections")
     assert r.status_code == 200
     assert [c["name"] for c in r.json()] == ["fj", "nc"]
-    assert set(r.json()[0]) == {"name", "type", "base_url", "status", "last_check_at"}
-    assert "GEHEIM" not in r.text and "anna" not in r.text
+    assert set(r.json()[0]) == {"name", "type", "base_url", "username", "status", "last_check_at"}
+    assert "GEHEIM" not in r.text
     r = await auth.get("/connections/fj/repos")
     assert r.status_code == 200 and [x["full_name"] for x in r.json()] == ["acme/shop", "acme/blog"]
     assert (await auth.get("/connections/nc/repos")).status_code == 422

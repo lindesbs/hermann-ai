@@ -10,7 +10,7 @@ cd frontend
 pnpm install
 pnpm dev        # http://127.0.0.1:5173, /api wird an http://127.0.0.1:8000 weitergeleitet
 pnpm build      # vue-tsc Typprüfung + Produktionsbuild nach dist/
-pnpm test       # vitest (SSE-Parser, streamChat mit fetch-Mock, Markdown-Strip, Memory-Client/-Helfer, memory_saved im Chat, Wissen-Client/-Helfer, Zitat-Links, sources im Chat, Projekte-Client/-Helfer)
+pnpm test       # vitest (SSE-Parser, streamChat mit fetch-Mock, Markdown-Strip, Memory-Client/-Helfer, memory_saved im Chat, Wissen-Client/-Helfer, Zitat-Links, sources im Chat, Projekte-Client/-Helfer, Verbindungen-Client/-Helfer)
 ```
 
 Beim ersten Aufruf (und bei jedem 401) fragt ein Dialog nach dem API-Token.
@@ -26,6 +26,7 @@ Token erzeugen: `uv run hermann token create <name>` im Ordner `backend`. Das To
 | `src/services/memory.ts` | Reine Helfer fürs Gedächtnis: Gruppierung/Sortierung nach Kategorie, Tags parsen, Validierung (deutsch), Datum de-DE |
 | `src/services/knowledge.ts` | Helfer fürs Wissen: Status-Labels, Polling-Entscheidung, Globs parsen, Quellen-Label/-Zusammenführung, Validierung, `openDocument()` |
 | `src/services/projects.ts` | Helfer für Projekte: Status-/CI-/Severity-Labels, Polling-Entscheidung, relative Zeit (de-DE), Filter/Sortierung, Abhängigkeiten nach Schwere, Repo-Filter, Validierung, Verlaufsreihen + Balkengeometrie |
+| `src/services/connections.ts` | Helfer für Verbindungen: Typ-/Status-Labels, Secret-Hinweise je Typ, Validierung, POST-Body, PATCH-Body nur mit geänderten Feldern |
 | `src/services/markdown.ts` | Markdown-Rendering (optional mit klickbaren `[n]`-Zitaten) und `stripMarkdown()` für die Sprachausgabe |
 | `src/stores/auth.ts` | Token-Zustand |
 | `src/composables/useChat.ts` | Gespräche, Streaming, Tool-Hinweise, Freigaben (H-010), Modus think/fast |
@@ -35,7 +36,8 @@ Token erzeugen: `uv run hermann token create <name>` im Ordner `backend`. Das To
 | `src/views/KnowledgeView.vue` | Wissen (Route `/wissen`): Quellen, Dokumente, Suche |
 | `src/views/ProjectsView.vue` | Projekte (Route `/projekte`): Liste, Filter, Sortierung |
 | `src/views/ProjectDetailView.vue` | Projektdetail (Route `/projekte/:id`) |
-| `src/components/` | Gesprächsliste, Nachricht, Freigabekarte, Mikrofon-Button, Token-Dialog, Spracheinstellungen, Memory-Karte, Memory-Dialog, Quellen-Karte, Quellen-Dialog, Projekt-Karte, Projekt-Dialog |
+| `src/views/SettingsView.vue` | Einstellungen (Route `/einstellungen`): Verbindungen |
+| `src/components/` | Gesprächsliste, Nachricht, Freigabekarte, Mikrofon-Button, Token-Dialog, Spracheinstellungen, Memory-Karte, Memory-Dialog, Quellen-Karte, Quellen-Dialog, Projekt-Karte, Projekt-Dialog, Verbindungs-Karte, Verbindungs-Dialog |
 
 ## Sprache
 
@@ -111,3 +113,17 @@ Vertrag: `phase5-contract.md`, ADR-0007. Hermann liest Projekte nur, ändert nie
 - *Im Chat fragen* öffnet `/?frage=<Text>`: ChatView übernimmt den Text („Wie ist der aktuelle Entwicklungsstand von <Name>?“)
   ins Eingabefeld (ohne zu senden) und entfernt den Parameter wieder aus der URL.
 - Mobil (≤ 720 px) bekommt die Hauptnavigation eine eigene Zeile in der Kopfleiste.
+
+## Einstellungen → Verbindungen
+
+Vertrag: `connections-contract.md`.
+
+- Navigationseintrag *Einstellungen* (`/einstellungen`), Abschnitt *Verbindungen*. Leerzustand erklärt den Zweck
+  (Nextcloud: Kalender/Aufgaben/Kontakte/Dateien; GitHub/Forgejo: Projekte).
+- Karte je Verbindung: Name, Typ, URL, Benutzer, Status (*Nicht geprüft*, *Verbunden*, *Fehler*), zuletzt geprüft.
+  Aktionen *Prüfen* (`POST …/test`), *Bearbeiten*, *Entfernen* (Rückfrage; 409 „wird noch benutzt“ erscheint als Fehlermeldung).
+- Dialog: Dienst und Name nur beim Anlegen; URL (GitHub vorbelegt mit `https://github.com`), Benutzername (Pflicht bei Nextcloud),
+  App-Passwort/Token als Passwortfeld (`autocomplete="new-password"`) mit typabhängigem Hinweis. Beim Bearbeiten bleibt das
+  Secret-Feld leer = unverändert; PATCH enthält nur geänderte Felder (`connectionPatch()`).
+- Eine fehlgeschlagene Prüfung ist kein HTTP-Fehler: die Verbindung ist gespeichert, `check_error` aus der Antwort von
+  Anlegen/Bearbeiten/Prüfen wird auf der Karte als Fehler angezeigt (nur in dieser Sitzung, `GET` liefert ihn nicht).

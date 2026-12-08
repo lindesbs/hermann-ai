@@ -19,7 +19,8 @@ schreibende Aktionen brauchen eine ausdrückliche Freigabe und landen im Audit-L
 | Wissen: Ordner indexieren (PDF, DOCX, ODT, XLSX, Markdown, Text), Antworten mit Quellen | fertig |
 | Projekte: Git-Analyse, Issues/PRs/CI (GitHub, Forgejo), Stack, veraltete Abhängigkeiten | fertig |
 | Automatisierung (wiederkehrende Abläufe, Benachrichtigungen) | geplant |
-| Betrieb in Docker/Podman | geplant |
+| Betrieb in Docker/Podman (Images auf GHCR) | fertig |
+| Verbindungen (Nextcloud, GitHub, Forgejo) in der Weboberfläche verwalten | fertig |
 
 ## Technik
 
@@ -28,7 +29,24 @@ schreibende Aktionen brauchen eine ausdrückliche Freigabe und landen im Audit-L
 - **Modelle (Ollama):** `gemma4:e4b` (Chat), `qwen3-embedding:0.6b` (Embeddings); faster-whisper `large-v3-turbo`, Piper `de_DE-thorsten-medium`
 - **Zugriff:** nur `127.0.0.1`, Bearer-Token (nur per CLI erzeugbar); Zugangsdaten externer Dienste verschlüsselt
 
-## Schnellstart
+## Betrieb mit Docker/Podman
+
+Images: `ghcr.io/lindesbs/hermann-backend`, `ghcr.io/lindesbs/hermann-frontend` (Tags `latest` = main, `0.5.0`, …).
+Ollama läuft auf dem Host und muss für Container erreichbar sein (`OLLAMA_HOST=0.0.0.0`, Port 11434 per Firewall
+nach außen sperren). Spracherkennung läuft im Container auf der CPU.
+
+```bash
+cp .env.example .env            # Passwort, Port, Dateiordner anpassen
+docker compose up -d            # oder: podman compose up -d
+docker compose exec backend hermann token create mein-pc
+```
+
+Danach http://127.0.0.1:8080 öffnen, Token eingeben, unter **Einstellungen → Verbindungen** Nextcloud,
+GitHub oder Forgejo einrichten. Lokale Projekte/Dokumente aus `HERMANN_FILES_DIR` erscheinen im Container
+unter `/dateien` (schreibgeschützt). Wichtig fürs Backup: Volume `hermann-data` (enthält `secret.key`) und `pgdata`.
+
+## Entwicklung
+
 
 Voraussetzungen: Ollama, Podman oder Docker, [uv](https://docs.astral.sh/uv/), pnpm, NVIDIA-GPU (empfohlen, für Whisper/LLM).
 
@@ -47,7 +65,7 @@ cd ../frontend
 pnpm install && pnpm dev                                  # Terminal 3 → http://127.0.0.1:5173
 ```
 
-Externe Dienste verbinden (Secret wird interaktiv abgefragt):
+Externe Dienste verbinden – in der Weboberfläche (Einstellungen) oder per CLI (Secret wird interaktiv abgefragt):
 
 ```bash
 uv run hermann connection add nextcloud --name nextcloud --url https://cloud.example.org --user ich
@@ -57,6 +75,10 @@ uv run hermann connection test nextcloud
 ```
 
 ## Tests
+
+GitHub Actions (`.github/workflows/ci.yml`): bei jedem Push und Pull Request Lint und Tests für Backend und
+Frontend; nach Merge auf `main` und bei Tags `v*` werden die Images gebaut und nach GHCR gepusht.
+
 
 ```bash
 cd backend && uv run pytest -q && uv run ruff check .

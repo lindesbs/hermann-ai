@@ -108,26 +108,7 @@ class ConnectionType(StrEnum):
     forgejo = "forgejo"
 
 
-async def _check(conn: Connection) -> str | None:
-    """Prüft die Verbindung; None = ok, sonst Fehlermeldung. Setzt status/last_check_at."""
-    from app.integrations.nextcloud import NextcloudAuth, NextcloudError, caldav_client
-    from app.integrations.repohost import RepoHostError, host_from_connection
-
-    error = None
-    if conn.type == "nextcloud":
-        auth = NextcloudAuth(conn.base_url, conn.username or "", crypto.decrypt(conn.secret_encrypted))
-        try:
-            await caldav_client.check(auth)
-        except NextcloudError as exc:
-            error = str(exc)
-    else:  # github | forgejo
-        try:
-            login = await host_from_connection(conn).check()
-            conn.username = conn.username or login  # Forgejo: Benutzername für git clone
-        except RepoHostError as exc:
-            error = exc.message
-    conn.status, conn.last_check_at = ("error" if error else "ok"), datetime.now(UTC)
-    return error
+from app.services.connections import check as _check
 
 
 @connection_app.command("add")
@@ -203,10 +184,7 @@ def connection_test(name: str) -> None:
         conn = await session.scalar(select(Connection).where(Connection.name == name))
         if conn is None:
             return False, None
-        try:
-            error = await _check(conn)
-        except crypto.InvalidToken:
-            error = "Secret kann nicht entschlüsselt werden (Schlüsseldatei geändert?) – Verbindung neu anlegen."
+        error = await _check(conn)
         await session.commit()
         return True, error
 

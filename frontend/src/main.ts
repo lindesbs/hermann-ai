@@ -6,6 +6,7 @@ import MemoryView from './views/MemoryView.vue'
 import KnowledgeView from './views/KnowledgeView.vue'
 import ProjectsView from './views/ProjectsView.vue'
 import ProjectDetailView from './views/ProjectDetailView.vue'
+import SettingsView from './views/SettingsView.vue'
 import './style.css'
 
 const router = createRouter({
@@ -18,6 +19,7 @@ const router = createRouter({
     { path: '/wissen', name: 'knowledge', component: KnowledgeView },
     { path: '/projekte', name: 'projects', component: ProjectsView },
     { path: '/projekte/:id', name: 'project', component: ProjectDetailView },
+    { path: '/einstellungen', name: 'settings', component: SettingsView },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

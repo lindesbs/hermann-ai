@@ -28,19 +28,6 @@ NOT_ANALYZED = "Noch nicht analysiert"
 # --- Verbindungen ----------------------------------------------------------------------------------------------
 
 
-class ConnectionOut(BaseModel):
-    name: str
-    type: str
-    base_url: str
-    status: str
-    last_check_at: datetime | None
-
-
-@router.get("/connections", response_model=list[ConnectionOut])
-async def list_connections(session: SessionDep):
-    return (await session.scalars(select(Connection).order_by(Connection.name))).all()
-
-
 @router.get("/connections/{name}/repos", response_model=list[RepoInfo])
 async def list_connection_repos(name: str, session: SessionDep):
     conn = await session.scalar(select(Connection).where(Connection.name == name))

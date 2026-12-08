@@ -221,13 +221,34 @@ export interface SourceRef {
 // ---- Projekte (Phase 5, docs/development/phase5-contract.md) ----
 export type ConnectionType = 'nextcloud' | 'github' | 'forgejo'
 
-/** Read-only view of a connection (never contains secrets). */
+export type ConnectionStatus = 'unknown' | 'ok' | 'error'
+
+/** A connection as returned by the server (never contains secrets; docs/development/connections-contract.md). */
 export interface ConnectionInfo {
   name: string
   type: ConnectionType | string
   base_url: string
-  status: string
+  /** null for GitHub/Forgejo until the first check determined it; missing on older servers. */
+  username?: string | null
+  status: ConnectionStatus | string
   last_check_at: string | null
+  /** Only in POST/PATCH/test responses: German reason of a failed check, otherwise null. */
+  check_error?: string | null
+}
+
+export interface ConnectionInput {
+  type: ConnectionType
+  name: string
+  base_url?: string
+  username?: string
+  secret: string
+}
+
+/** Only changed fields; a missing secret stays unchanged. */
+export interface ConnectionPatch {
+  base_url?: string
+  username?: string
+  secret?: string
 }
 
 export interface RepoInfo {
@@ -485,6 +506,13 @@ export const api = {
   documentFile: async (id: string): Promise<Blob> => (await call(`/documents/${encodeURIComponent(id)}/file`)).blob(),
 
   listConnections: () => json<ConnectionInfo[]>('/connections'),
+  createConnection: (input: ConnectionInput) => json<ConnectionInfo>('/connections', post(input)),
+  updateConnection: (name: string, patch: ConnectionPatch) =>
+    json<ConnectionInfo>(`/connections/${encodeURIComponent(name)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  testConnection: (name: string) => json<ConnectionInfo>(`/connections/${encodeURIComponent(name)}/test`, post()),
+  deleteConnection: async (name: string): Promise<void> => {
+    await call(`/connections/${encodeURIComponent(name)}`, { method: 'DELETE' })
+  },
   listRepos: (connection: string) => json<RepoInfo[]>(`/connections/${encodeURIComponent(connection)}/repos`),
   listProjects: () => json<ProjectListItem[]>('/projects'),
   getProject: (id: string) => json<ProjectDetail>(`/projects/${encodeURIComponent(id)}`),

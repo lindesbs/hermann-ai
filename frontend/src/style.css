@@ -228,7 +228,7 @@ button.link { background: transparent; border: none; padding: 0; color: var(--ac
 .status.syncing::before { content: '⟳ '; }
 .status.rate_limited, .status.stale, .status.sev-minor, .status.ci-pending { border-color: var(--warn); color: var(--warn); }
 .status.sev-major, .status.ci-failure { border-color: var(--danger); color: var(--danger); }
-.status.ci-success { border-color: var(--ok); color: var(--ok); }
+.status.ci-success, .status.ok { border-color: var(--ok); color: var(--ok); }
 .project-detail .memory-tools { align-items: center; }
 .project-section p { margin: 0.3em 0; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.3rem 0; }

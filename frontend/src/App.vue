@@ -15,7 +15,8 @@ const route = useRoute()
 const inMemory = computed(() => route.path.startsWith('/gedaechtnis'))
 const inKnowledge = computed(() => route.path.startsWith('/wissen'))
 const inProjects = computed(() => route.path.startsWith('/projekte'))
-const inChat = computed(() => !inMemory.value && !inKnowledge.value && !inProjects.value)
+const inSettings = computed(() => route.path.startsWith('/einstellungen'))
+const inChat = computed(() => !inMemory.value && !inKnowledge.value && !inProjects.value && !inSettings.value)
 
 async function loadAll() {
   if (tokenRequired.value) return
@@ -41,6 +42,9 @@ function logout() {
       </RouterLink>
       <RouterLink to="/projekte" :class="{ active: inProjects }" :aria-current="inProjects ? 'page' : undefined">
         Projekte
+      </RouterLink>
+      <RouterLink to="/einstellungen" :class="{ active: inSettings }" :aria-current="inSettings ? 'page' : undefined">
+        Einstellungen
       </RouterLink>
     </nav>
     <div class="topbar-actions">
