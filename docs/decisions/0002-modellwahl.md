@@ -1,6 +1,6 @@
 # ADR-0002: Modellwahl (Chat, Embedding, STT, TTS)
 
-- **Status:** vorgeschlagen (Phase 0, 08.12.2026) – Bestätigung durch Benutzer ausstehend
+- **Status:** angenommen (08.12.2026)
 - **Hardware:** RTX 5060 Ti 16 GB, 64 GB RAM, 16 Kerne; Ollama 0.40.21. Desktop belegt ~1,1 GB VRAM.
 
 ## Kontext

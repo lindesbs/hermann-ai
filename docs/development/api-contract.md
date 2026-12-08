@@ -59,3 +59,33 @@ Antwort: `text/event-stream`. Jedes Event: `event: <typ>\ndata: <json>\n\n`
 - `/speech/transcribe`: leere Aufnahme → `{"text": "", "language", "duration"}`; nicht dekodierbar → `422`; > 25 MB → `413`.
   `/speech/synthesize`: unbekannte Stimme → `404`.
 - Bei `error` nach bereits gestreamtem Text wird der Teiltext nicht garantiert gespeichert.
+
+---
+
+# API-Vertrag Phase 1b – Memory
+
+Kategorien (ADR-0004, fest, Reihenfolge = Anzeige): `Person`, `Projekt`, `Vorliebe`, `Fakt`, `Entscheidung`, `Termin/Routine`, `Sonstiges`.
+
+Memory-Objekt:
+```json
+{"id": "uuid", "category": "Vorliebe", "title": "Kaffee", "content": "Trinkt Kaffee immer schwarz.",
+ "tags": ["essen"], "source": "conversation|manual", "conversation_id": "uuid|null",
+ "created_at": "...", "updated_at": "..."}
+```
+
+| Methode | Route | Funktion |
+|---|---|---|
+| GET | `/memories?category=&tag=&q=` | Liste. Ohne `q`: neueste zuerst. Mit `q`: nach Relevanz (semantisch + Textsuche), Feld `score` (0–1) zusätzlich |
+| GET | `/memories/categories` | `[{"id": "Person", "count": 3}, …]` alle 7 Kategorien, auch mit count 0 |
+| GET | `/memories/{id}` | Einzelnes Memory, 404 |
+| POST | `/memories` | `{category, title, content, tags?}` → `201` Memory (`source: "manual"`); unbekannte Kategorie → 422 |
+| PATCH | `/memories/{id}` | Teil-Update `{category?, title?, content?, tags?}` → Memory |
+| DELETE | `/memories/{id}` | `204` |
+| GET | `/memories/export?format=md|json` | Download (`text/markdown` gruppiert nach Kategorie, bzw. JSON-Liste) |
+
+Chat-SSE: neues Event `memory_saved` `{"id", "category", "title", "action": "created|updated"}`, wenn Hermann im Gespräch etwas speichert/ändert.
+
+Verhalten:
+- Hermann speichert selbstständig (Tools `memory_save`, `memory_update`, `memory_search`, keine Freigabe nötig), jeder Vorgang im Audit-Log.
+- Vor jeder Chat-Antwort werden die relevantesten Memories (semantisch) in den Kontext geladen.
+- Sehr ähnliches vorhandenes Memory → aktualisieren statt Duplikat anlegen.

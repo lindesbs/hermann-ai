@@ -65,7 +65,7 @@ Jede Phase endet mit einem lauffähigen Stand und den zugeordneten Abnahmekriter
 - [x] Kandidaten getestet: 6 Chatmodelle, 4 Embedding-Modelle, 4 Whisper-Größen, 3 Piper-Stimmen (`eval/`).
 - [x] Eval-Skripte: `eval/llm_eval.py` (10 Tool-Fälle, 6 Text/Code), `eval/embedding_eval.py`, `eval/speech_eval.py`.
 - [x] ADRs 0001–0005 in `docs/decisions/` (Betrieb/Token, Modelle, arq, Memory-Kategorien, Zugänge).
-- [ ] Bestätigung Modellwahl (ADR-0002) und Memory-Kategorien (ADR-0004) durch Benutzer.
+- [x] Modellwahl (ADR-0002) und Memory-Kategorien (ADR-0004) bestätigt.
 - [ ] Optional: Whisper mit echten Mikrofonaufnahmen prüfen (`eval/audio/`).
 
 Ergebnis-Kurzfassung (Details ADR-0002): Chat `gemma4:e4b` mit Thinking (10/10 Tools, ~2 s, 5 GB), große Jobs `qwen3.8:27b`, Embeddings `qwen3-embedding:0.6b` (1024 Dim.), STT `large-v3-turbo`, TTS Piper `thorsten-medium`. **Folge: Backend auf Python 3.12/3.13**, da faster-whisper Python 3.14 noch nicht unterstützt.

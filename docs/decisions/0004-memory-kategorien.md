@@ -1,6 +1,6 @@
 # ADR-0004: Memory-Kategorien
 
-- **Status:** vorgeschlagen (08.12.2026) – Bestätigung durch Benutzer ausstehend
+- **Status:** angenommen (08.12.2026)
 
 ## Entscheidung (Vorschlag)
 Feste Startkategorien, später erweiterbar:
