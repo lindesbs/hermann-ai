@@ -51,7 +51,8 @@ export interface Conversation extends ConversationSummary {
 
 export interface Approval {
   id: string
-  conversation_id: string
+  /** null for approvals created by a workflow (Phase 6). */
+  conversation_id: string | null
   tool: string
   args: Record<string, unknown>
   summary: string
@@ -406,6 +407,86 @@ export interface ProjectPatch {
   repo?: string | null
 }
 
+// ---- Automatisierung (Phase 6, docs/development/phase6-contract.md) ----
+export type WorkflowRunStatus = 'queued' | 'running' | 'ok' | 'error'
+
+export interface WorkflowRun {
+  id: string
+  workflow_id: string
+  trigger: 'schedule' | 'manual'
+  status: WorkflowRunStatus
+  started_at: string
+  finished_at: string | null
+  summary: string | null
+  error: string | null
+}
+
+export type WorkflowParams = Record<string, unknown>
+
+export interface Workflow {
+  id: string
+  kind: string
+  name: string
+  enabled: boolean
+  schedule: string
+  params: WorkflowParams
+  /** null while disabled. */
+  next_run_at: string | null
+  last_run: WorkflowRun | null
+  created_at: string
+}
+
+/** Minimal JSON-schema shape of the Pydantic params model (only what the dialog reads). */
+export interface JsonSchemaProp {
+  type?: string
+  title?: string
+  description?: string
+  default?: unknown
+}
+
+export interface WorkflowKind {
+  kind: string
+  label: string
+  description: string
+  default_schedule: string
+  params_schema: { properties?: Record<string, JsonSchemaProp> } & Record<string, unknown>
+}
+
+export interface WorkflowInput {
+  kind: string
+  name: string
+  schedule?: string
+  params?: WorkflowParams
+  enabled?: boolean
+}
+
+export interface WorkflowPatch {
+  name?: string
+  schedule?: string
+  params?: WorkflowParams
+  enabled?: boolean
+}
+
+export interface AppNotification {
+  id: string
+  created_at: string
+  title: string
+  /** Markdown. */
+  body: string
+  level: 'info' | 'warning'
+  workflow_id: string | null
+  approval_id: string | null
+  read_at: string | null
+}
+
+export type ToolPermissionMode = 'approval' | 'auto'
+
+export interface ToolPermission {
+  tool: string
+  description: string
+  mode: ToolPermissionMode
+}
+
 // ---- Client ----
 export class ApiError extends Error {
   constructor(
@@ -420,6 +501,9 @@ export async function errorDetail(res: Response): Promise<string> {
   try {
     const body = await res.json()
     if (typeof body?.detail === 'string') return body.detail
+    // FastAPI validation errors: [{loc, msg, …}, …]
+    if (Array.isArray(body?.detail) && body.detail.every((d: unknown) => typeof (d as { msg?: unknown })?.msg === 'string'))
+      return body.detail.map((d: { msg: string }) => d.msg).join('; ')
     if (body?.detail) return JSON.stringify(body.detail)
   } catch {
     /* not JSON */
@@ -530,4 +614,29 @@ export const api = {
       `/projects/${encodeURIComponent(id)}/issues?state=${encodeURIComponent(state)}${kind ? `&kind=${kind}` : ''}`,
     ),
   syncProject: (id: string) => json<{ status: ProjectSyncStatus }>(`/projects/${encodeURIComponent(id)}/sync`, post()),
+
+  workflowKinds: () => json<WorkflowKind[]>('/workflow-kinds'),
+  listWorkflows: () => json<Workflow[]>('/workflows'),
+  createWorkflow: (input: WorkflowInput) => json<Workflow>('/workflows', post(input)),
+  updateWorkflow: (id: string, patch: WorkflowPatch) =>
+    json<Workflow>(`/workflows/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  deleteWorkflow: async (id: string): Promise<void> => {
+    await call(`/workflows/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  runWorkflow: (id: string) => json<WorkflowRun>(`/workflows/${encodeURIComponent(id)}/run`, post()),
+  workflowRuns: (id: string, limit = 20) =>
+    json<WorkflowRun[]>(`/workflows/${encodeURIComponent(id)}/runs?limit=${limit}`),
+
+  listNotifications: (unread = false, limit = 50) =>
+    json<AppNotification[]>(`/notifications?${unread ? 'unread=true&' : ''}limit=${limit}`),
+  unreadCount: () => json<{ count: number }>('/notifications/unread-count'),
+  markNotificationRead: (id: string) => json<AppNotification>(`/notifications/${encodeURIComponent(id)}/read`, post()),
+  markAllNotificationsRead: () => json<{ count: number }>('/notifications/read-all', post()),
+  deleteNotification: async (id: string): Promise<void> => {
+    await call(`/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  toolPermissions: () => json<ToolPermission[]>('/tool-permissions'),
+  setToolPermission: (tool: string, mode: ToolPermissionMode) =>
+    json<ToolPermission>(`/tool-permissions/${encodeURIComponent(tool)}`, { method: 'PUT', body: JSON.stringify({ mode }) }),
 }

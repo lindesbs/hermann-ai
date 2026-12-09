@@ -247,3 +247,57 @@ class DependencyCache(Base):
     name: Mapped[str] = mapped_column(String(200), primary_key=True)
     latest: Mapped[str | None] = mapped_column(String(100))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+# --- Automatisierung (Phase 6, ADR-0008) ------------------------------------------------------------------------
+
+
+class Workflow(Base):
+    __tablename__ = "workflows"
+
+    id: Mapped[uuid.UUID] = _id()
+    kind: Mapped[str] = mapped_column(String(50))  # siehe app.services.automation.kinds
+    name: Mapped[str] = mapped_column(String(100))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    schedule: Mapped[str] = mapped_column(String(100))  # Cron, 5 Felder, Europe/Berlin
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    # bis hierhin hat der Scheduler-Tick geprüft (Fälligkeit = nächster Cron-Zeitpunkt danach)
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+
+
+class WorkflowRun(Base):
+    __tablename__ = "workflow_runs"
+    __table_args__ = (Index("ix_workflow_runs_workflow_started", "workflow_id", "started_at"),)
+
+    id: Mapped[uuid.UUID] = _id()
+    workflow_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workflows.id", ondelete="CASCADE"))
+    trigger: Mapped[str] = mapped_column(String(20))  # schedule | manual
+    status: Mapped[str] = mapped_column(String(20), default="queued")  # queued | running | ok | error
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    summary: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id: Mapped[uuid.UUID] = _id()
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp(),
+                                                 index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)  # Markdown
+    level: Mapped[str] = mapped_column(String(20), default="info")  # info | warning
+    workflow_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("workflows.id", ondelete="SET NULL"))
+    approval_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("approvals.id", ondelete="SET NULL"))
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ToolPermission(Base):
+    """Nur Abweichungen vom Standard „approval“ (kein Eintrag = Freigabe nötig)."""
+
+    __tablename__ = "tool_permissions"
+
+    tool: Mapped[str] = mapped_column(String(100), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(20))  # approval | auto

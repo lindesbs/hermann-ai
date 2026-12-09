@@ -6,7 +6,7 @@ const { ttsEnabled, voice, voices } = useVoice()
 
 <template>
   <fieldset class="voice-settings">
-    <legend>Sprache</legend>
+    <legend class="sr-only">Sprache</legend>
     <label class="check"><input v-model="ttsEnabled" type="checkbox" /> Antworten vorlesen</label>
     <label for="voice-select">Stimme</label>
     <select id="voice-select" v-model="voice" :disabled="voices.length === 0">

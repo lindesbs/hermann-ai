@@ -18,7 +18,7 @@ schreibende Aktionen brauchen eine ausdrückliche Freigabe und landen im Audit-L
 | Nextcloud: Termine, Aufgaben, Kontakte, Dateien (CalDAV/CardDAV/WebDAV) | fertig |
 | Wissen: Ordner indexieren (PDF, DOCX, ODT, XLSX, Markdown, Text), Antworten mit Quellen | fertig |
 | Projekte: Git-Analyse, Issues/PRs/CI (GitHub, Forgejo), Stack, veraltete Abhängigkeiten | fertig |
-| Automatisierung (wiederkehrende Abläufe, Benachrichtigungen) | geplant |
+| Automatisierung: Workflows mit Zeitplan, Benachrichtigungen, automatische Aktionen nur nach Freigabe | fertig |
 | Betrieb in Docker/Podman (Images auf GHCR) | fertig |
 | Verbindungen (Nextcloud, GitHub, Forgejo) in der Weboberfläche verwalten | fertig |
 

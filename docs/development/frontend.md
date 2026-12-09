@@ -10,12 +10,12 @@ cd frontend
 pnpm install
 pnpm dev        # http://127.0.0.1:5173, /api wird an http://127.0.0.1:8000 weitergeleitet
 pnpm build      # vue-tsc Typprüfung + Produktionsbuild nach dist/
-pnpm test       # vitest (SSE-Parser, streamChat mit fetch-Mock, Markdown-Strip, Memory-Client/-Helfer, memory_saved im Chat, Wissen-Client/-Helfer, Zitat-Links, sources im Chat, Projekte-Client/-Helfer, Verbindungen-Client/-Helfer)
+pnpm test       # vitest (SSE-Parser, streamChat mit fetch-Mock, Markdown-Strip, Memory-Client/-Helfer, memory_saved im Chat, Wissen-Client/-Helfer, Zitat-Links, sources im Chat, Projekte-Client/-Helfer, Verbindungen-Client/-Helfer, Automatisierung: Cron→Text, Parameter, Benachrichtigungs-Helfer, Client)
 ```
 
 Beim ersten Aufruf (und bei jedem 401) fragt ein Dialog nach dem API-Token.
 Token erzeugen: `uv run hermann token create <name>` im Ordner `backend`. Das Token liegt in `localStorage`
-(`hermann.token`) und kann über *Einstellungen → Token vergessen* entfernt werden.
+(`hermann.token`) und kann über *Abmelden* in der Kopfleiste entfernt werden.
 
 ## Aufbau
 
@@ -27,6 +27,7 @@ Token erzeugen: `uv run hermann token create <name>` im Ordner `backend`. Das To
 | `src/services/knowledge.ts` | Helfer fürs Wissen: Status-Labels, Polling-Entscheidung, Globs parsen, Quellen-Label/-Zusammenführung, Validierung, `openDocument()` |
 | `src/services/projects.ts` | Helfer für Projekte: Status-/CI-/Severity-Labels, Polling-Entscheidung, relative Zeit (de-DE), Filter/Sortierung, Abhängigkeiten nach Schwere, Repo-Filter, Validierung, Verlaufsreihen + Balkengeometrie |
 | `src/services/connections.ts` | Helfer für Verbindungen: Typ-/Status-Labels, Secret-Hinweise je Typ, Validierung, POST-Body, PATCH-Body nur mit geänderten Feldern |
+| `src/services/automation.ts` | Helfer für Automatisierung: Cron → deutscher Text, Lauf-Status-Labels, Polling-Entscheidung, Parameterfelder aus `params_schema`, Params bauen, Validierung, Benachrichtigungs-Helfer |
 | `src/services/markdown.ts` | Markdown-Rendering (optional mit klickbaren `[n]`-Zitaten) und `stripMarkdown()` für die Sprachausgabe |
 | `src/stores/auth.ts` | Token-Zustand |
 | `src/composables/useChat.ts` | Gespräche, Streaming, Tool-Hinweise, Freigaben (H-010), Modus think/fast |
@@ -36,8 +37,9 @@ Token erzeugen: `uv run hermann token create <name>` im Ordner `backend`. Das To
 | `src/views/KnowledgeView.vue` | Wissen (Route `/wissen`): Quellen, Dokumente, Suche |
 | `src/views/ProjectsView.vue` | Projekte (Route `/projekte`): Liste, Filter, Sortierung |
 | `src/views/ProjectDetailView.vue` | Projektdetail (Route `/projekte/:id`) |
-| `src/views/SettingsView.vue` | Einstellungen (Route `/einstellungen`): Verbindungen |
-| `src/components/` | Gesprächsliste, Nachricht, Freigabekarte, Mikrofon-Button, Token-Dialog, Spracheinstellungen, Memory-Karte, Memory-Dialog, Quellen-Karte, Quellen-Dialog, Projekt-Karte, Projekt-Dialog, Verbindungs-Karte, Verbindungs-Dialog |
+| `src/views/AutomationView.vue` | Automatisierung (Route `/automatisierung`): Workflows |
+| `src/views/SettingsView.vue` | Einstellungen (Route `/einstellungen`): Verbindungen, Automatische Aktionen, Sprache |
+| `src/components/` | Gesprächsliste, Nachricht, Freigabekarte, Mikrofon-Button, Token-Dialog, Spracheinstellungen, Memory-Karte, Memory-Dialog, Quellen-Karte, Quellen-Dialog, Projekt-Karte, Projekt-Dialog, Verbindungs-Karte, Verbindungs-Dialog, Workflow-Karte, Workflow-Dialog, Benachrichtigungs-Glocke |
 
 ## Sprache
 
@@ -127,3 +129,38 @@ Vertrag: `connections-contract.md`.
   Secret-Feld leer = unverändert; PATCH enthält nur geänderte Felder (`connectionPatch()`).
 - Eine fehlgeschlagene Prüfung ist kein HTTP-Fehler: die Verbindung ist gespeichert, `check_error` aus der Antwort von
   Anlegen/Bearbeiten/Prüfen wird auf der Karte als Fehler angezeigt (nur in dieser Sitzung, `GET` liefert ihn nicht).
+
+## Automatisierung (Phase 6)
+
+Vertrag: `phase6-contract.md`, ADR-0008.
+
+- Navigation *… / Automatisierung* (`/automatisierung`). Karte je Workflow: Name, Art (Label aus `/workflow-kinds`),
+  Zeitplan lesbar (`cronToText()`: „täglich 07:00“, „montags 08:00“, „werktags 06:30“, „stündlich“, „alle 15 Minuten“,
+  „monatlich am 1. um 09:00“; sonst der rohe Ausdruck, Tooltip immer roh), nächster Lauf, letzter Lauf (Status-Badge,
+  relative Zeit, Zusammenfassung/Fehler). Schalter *Aktiv* (PATCH `enabled`; die Checkbox zeigt nur den Serverstand),
+  *Jetzt ausführen* (409/503-Meldungen erscheinen oben), *Bearbeiten*, *Entfernen* (Rückfrage).
+- Nach *Jetzt ausführen* bzw. solange ein letzter Lauf `queued`/`running` ist, wird alle 3 s `/workflows/{id}/runs?limit=1`
+  abgefragt; danach wird die Liste neu geladen (nächster Lauf usw.).
+- *Verlauf anzeigen*: die letzten 20 Läufe (`/runs`) mit Status, Zeit, Auslöser, Zusammenfassung/Fehler; lädt neu, wenn sich
+  der letzte Lauf ändert.
+- Dialog: Art wählen (nur beim Anlegen) → Name und Standard-Zeitplan werden vorbelegt. Zeitplan-Feld mit Live-Vorschau.
+  Parameter aus `params_schema.properties`: `project_ids`/`source_ids` als Checkbox-Liste (keine Auswahl = alle),
+  Booleans als Checkbox; andere Typen werden nicht angezeigt und beim Bearbeiten unverändert mitgeschickt.
+  Clientseitig nur Name (1–100) und 5 Felder geprüft; die echte Cron-Prüfung macht der Server (422 im Dialog;
+  FastAPI-Validierungslisten werden zu lesbarem Text zusammengefügt).
+
+### Benachrichtigungen
+
+- Glocke in der Kopfleiste mit Zähler (`/notifications/unread-count` alle 30 s, pausiert bei verstecktem Tab, beim
+  Zurückkehren sofort neu). Klick öffnet die Liste (letzte 50): Titel, Zeit, Markdown-Text (gleicher Renderer wie im Chat,
+  HTML wird escaped), *Gelesen*, *Alle gelesen*, *Löschen*. Ungelesene haben einen farbigen Rand, `warning` einen orangen.
+- Mit `approval_id`: *Freigeben*/*Ablehnen* über `/approvals/{id}/approve|reject`, solange die Freigabe noch offen ist
+  (abgeglichen mit der Liste offener Freigaben); danach Ergebnis anzeigen, als gelesen markieren, Freigaben-Zähler aktualisieren.
+- Workflow-Freigaben haben kein Gespräch (`conversation_id: null`); im Freigaben-Popover erscheinen sie ohne Link.
+
+### Einstellungen
+
+- *Automatische Aktionen*: je freigabepflichtigem Tool (`/tool-permissions`) Auswahl *Immer nachfragen* /
+  *In Workflows automatisch* (PUT sofort, „automatisch“ mit Rückfrage), Warnhinweis.
+- *Sprache*: die Spracheinstellungen (vorher im Kopfleisten-Popover „Einstellungen“, das doppelt zum Navigationseintrag war).
+  In der Kopfleiste bleibt nur *Abmelden* (Token vergessen).

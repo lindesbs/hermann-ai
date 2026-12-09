@@ -3,6 +3,8 @@
 Job index_source(source_id, full=False). Gleiche Job-ID je Quelle → höchstens ein Job in der Warteschlange;
 läuft gerade ein Lauf (z. B. per CLI), wird der Job verschoben (Retry).
 Job sync_project(project_id) (Phase 5) analog mit Job-ID je Projekt; Cron sync_all_projects alle 6 h.
+Phase 6 (ADR-0008): Cron workflow_tick jede Minute reiht fällige Workflows ein; Job run_workflow(workflow_id, run_id)
+mit Job-ID je Workflow (kein doppelter Lauf).
 """
 import logging
 import uuid
@@ -15,6 +17,7 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.models import Project
+from app.services import automation
 from app.services.knowledge.indexer import SourceBusy
 from app.services.knowledge.indexer import index_source as run_index
 from app.services.projects import sync as project_sync
@@ -84,9 +87,43 @@ async def sync_all_projects(ctx: dict) -> dict:
     return {"queued": len(projects)}
 
 
+def _workflow_job_id(workflow_id) -> str:
+    return f"run_workflow:{workflow_id}"
+
+
+async def enqueue_workflow(workflow_id: uuid.UUID, run_id: uuid.UUID) -> bool:
+    """Workflow-Lauf einreihen; False, wenn der Job schon existiert. Wirft bei nicht erreichbarem Redis."""
+    pool = await create_pool(redis_settings(conn_retries=0, conn_timeout=2))
+    try:
+        job = await pool.enqueue_job("run_workflow", str(workflow_id), str(run_id),
+                                     _job_id=_workflow_job_id(workflow_id))
+        return job is not None
+    finally:
+        await pool.aclose()
+
+
+async def run_workflow(ctx: dict, workflow_id: str, run_id: str) -> dict:
+    async with SessionLocal() as session:
+        return await automation.execute_run(session, uuid.UUID(run_id))
+
+
+async def workflow_tick(ctx: dict) -> dict:
+    """Cron jede Minute: fällige Workflows einreihen."""
+    async def enqueue(workflow_id: uuid.UUID, run_id: uuid.UUID) -> bool:
+        job = await ctx["redis"].enqueue_job("run_workflow", str(workflow_id), str(run_id),
+                                             _job_id=_workflow_job_id(workflow_id))
+        return job is not None
+
+    async with SessionLocal() as session:
+        return {"queued": await automation.tick(session, enqueue)}
+
+
 class WorkerSettings:
-    functions: ClassVar = [index_source, sync_project]
-    cron_jobs: ClassVar = [cron(sync_all_projects, hour={0, 6, 12, 18}, minute=0, run_at_startup=False)]
+    functions: ClassVar = [index_source, sync_project, run_workflow]
+    cron_jobs: ClassVar = [
+        cron(sync_all_projects, hour={0, 6, 12, 18}, minute=0, run_at_startup=False),
+        cron(workflow_tick, second=0, run_at_startup=False),  # jede Minute
+    ]
     redis_settings = redis_settings()
     keep_result = 0  # sonst blockiert die feste Job-ID ein erneutes Einreihen bis zum Ablauf des Ergebnisses
     max_tries = 20

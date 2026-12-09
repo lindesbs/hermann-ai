@@ -2,7 +2,17 @@
 import { reactive, ref, watch } from 'vue'
 import ConnectionCard from '../components/ConnectionCard.vue'
 import ConnectionDialog from '../components/ConnectionDialog.vue'
-import { api, ApiError, type ConnectionInfo, type ConnectionInput, type ConnectionPatch } from '../services/api'
+import VoiceSettings from '../components/VoiceSettings.vue'
+import {
+  api,
+  ApiError,
+  type ConnectionInfo,
+  type ConnectionInput,
+  type ConnectionPatch,
+  type ToolPermission,
+  type ToolPermissionMode,
+} from '../services/api'
+import { PERMISSION_LABEL } from '../services/automation'
 import { tokenRequired } from '../stores/auth'
 
 const connections = ref<ConnectionInfo[]>([])
@@ -31,8 +41,46 @@ async function load() {
 }
 void load()
 watch(tokenRequired, (required) => {
-  if (!required) void load()
+  if (!required) {
+    void load()
+    void loadPermissions()
+  }
 })
+
+// ---- Automatische Aktionen (tool permissions) ----
+const permissions = ref<ToolPermission[]>([])
+const permLoaded = ref(false)
+const permError = ref('')
+const permSaving = ref<string | null>(null)
+
+async function loadPermissions() {
+  if (tokenRequired.value) return
+  try {
+    permissions.value = await api.toolPermissions()
+    permLoaded.value = true
+    permError.value = ''
+  } catch (e) {
+    permError.value = `Tool-Berechtigungen konnten nicht geladen werden: ${msg(e)}`
+  }
+}
+/** The select only mirrors server state: undo the change, the PUT response sets the new mode. */
+async function setPermission(p: ToolPermission, e: Event) {
+  const select = e.target as HTMLSelectElement
+  const mode = select.value as ToolPermissionMode
+  select.value = p.mode
+  if (mode === 'auto' && !confirm(`„${p.tool}“ in Workflows ohne Rückfrage ausführen?`)) return
+  permSaving.value = p.tool
+  try {
+    const saved = await api.setToolPermission(p.tool, mode)
+    permissions.value = permissions.value.map((x) => (x.tool === saved.tool ? saved : x))
+    permError.value = ''
+  } catch (e) {
+    permError.value = `Speichern fehlgeschlagen: ${msg(e)}`
+  } finally {
+    permSaving.value = null
+  }
+}
+void loadPermissions()
 
 function remember(c: ConnectionInfo) {
   checkErrors[c.name] = c.check_error ?? null
@@ -131,6 +179,44 @@ function update(patch: ConnectionPatch) {
           @delete="remove(c)"
         />
       </div>
+    </section>
+
+    <section aria-labelledby="permissions-title">
+      <div class="memory-head">
+        <h3 id="permissions-title">Automatische Aktionen</h3>
+      </div>
+      <p class="warn-box" role="note">
+        <strong>Achtung:</strong> Mit „In Workflows automatisch“ führt Hermann das Tool in geplanten Workflows
+        <strong>ohne Rückfrage</strong> aus (z. B. Aufgaben anlegen). Jede Ausführung wird protokolliert. Im Chat wird
+        weiterhin immer nachgefragt. Nur für Aktionen wählen, deren Ergebnis du jederzeit selbst korrigieren kannst.
+      </p>
+      <p v-if="permError" class="error" role="alert">{{ permError }}</p>
+      <p v-if="!permLoaded && !permError" class="muted" role="status">Lade…</p>
+      <p v-else-if="permLoaded && permissions.length === 0" class="muted">Keine freigabepflichtigen Tools.</p>
+      <ul v-else class="permission-list">
+        <li v-for="p in permissions" :key="p.tool">
+          <label :for="`perm-${p.tool}`">
+            <code>{{ p.tool }}</code>
+            <small class="muted">{{ p.description }}</small>
+          </label>
+          <select
+            :id="`perm-${p.tool}`"
+            :value="p.mode"
+            :disabled="permSaving === p.tool"
+            :class="{ 'warn-text': p.mode === 'auto' }"
+            @change="setPermission(p, $event)"
+          >
+            <option v-for="(label, mode) in PERMISSION_LABEL" :key="mode" :value="mode">{{ label }}</option>
+          </select>
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="voice-title">
+      <div class="memory-head">
+        <h3 id="voice-title">Sprache</h3>
+      </div>
+      <VoiceSettings />
     </section>
 
     <ConnectionDialog

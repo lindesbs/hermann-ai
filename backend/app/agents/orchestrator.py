@@ -100,6 +100,14 @@ PROJECT_RULES = (
     "geliefert haben; meldet ein Werkzeug „noch nicht analysiert“ oder einen Fehler, sage das."
 )
 
+AUTOMATION_RULES = (
+    "Wiederkehrende Abläufe (Workflows, z. B. tägliche Kalenderübersicht, Projektbericht, Git-Überwachung) zeigt "
+    "list_workflows; „Führe … aus“ startet run_workflow, das Ergebnis erscheint als Benachrichtigung – erfinde es "
+    "nicht. Aktivieren oder deaktivieren geht mit set_workflow_enabled (Freigabe nötig). Neue Workflows, Zeitpläne "
+    "und automatische Aktionen richtet der Benutzer in der Ansicht „Automatisierung“ bzw. den Einstellungen ein. "
+    "Nach Benachrichtigungen oder Neuigkeiten fragt er mit list_notifications."
+)
+
 
 def _instructions(ctx: RunContext[ChatDeps]) -> str:
     now = datetime.now(ZoneInfo("Europe/Berlin"))
@@ -109,7 +117,7 @@ def _instructions(ctx: RunContext[ChatDeps]) -> str:
         "Nutze die verfügbaren Werkzeuge, wenn sie helfen. Schreibende Aktionen werden dem Benutzer zur Freigabe "
         "vorgelegt; behaupte nie, eine solche Aktion sei bereits ausgeführt, solange sie nur zur Freigabe vorliegt.\n\n"
         + MEMORY_RULES + "\n\n" + NEXTCLOUD_RULES + "\n\n" + KNOWLEDGE_RULES
-        + "\n\n" + PROJECT_RULES
+        + "\n\n" + PROJECT_RULES + "\n\n" + AUTOMATION_RULES
     )
     if ctx.deps.memories:
         known = "\n".join(f"- [{m.id}] {m.category}: {m.title} – {m.content}" for m in ctx.deps.memories)

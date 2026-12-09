@@ -156,13 +156,13 @@ Langzeitgedächtnis: Hermann merkt sich Fakten, Vorlieben und Entscheidungen –
 **Abnahme:** H-008 – technisch erfüllt (Smoke-Test an hermann-ai selbst, Forgejo-Testinstanz); GitHub nur gegen nachgebildete API getestet (echter Test braucht Fine-grained Token). Offen: npm/package.json-Abhängigkeiten, bewusste Versions-Pins (z. B. `av<16`) dem Agenten erklären.
 
 ### Phase 6 – Automatisierung (ca. 2–3 Wochen)
-- [ ] arq-Worker mit Cron-Jobs; Workflow-Entität (aktiv/inaktiv, Zeitplan, Log).
-- [ ] Workflows: tägliche Kalenderübersicht, wöchentlicher Projektbericht, Git-Überwachung, neue Dokumente, veraltete Abhängigkeiten.
-- [ ] Benachrichtigungen (zunächst in der Weboberfläche; optional Nextcloud-Notification/E-Mail).
-- [ ] Automation Agent; API `GET /workflows`; UI zum Aktivieren/Deaktivieren und für Ausführungshistorie.
-- [ ] Automatische Aktionen nur innerhalb freigegebener Grenzen (Tool-Berechtigung `auto`).
+- [x] arq-Worker mit Cron-Jobs; Workflow-Entität (aktiv/inaktiv, Zeitplan, Log).
+- [x] Workflows: tägliche Kalenderübersicht, wöchentlicher Projektbericht, Git-Überwachung, neue Dokumente, veraltete Abhängigkeiten.
+- [x] Benachrichtigungen (zunächst in der Weboberfläche; optional Nextcloud-Notification/E-Mail).
+- [x] Automation Agent; API `GET /workflows`; UI zum Aktivieren/Deaktivieren und für Ausführungshistorie.
+- [x] Automatische Aktionen nur innerhalb freigegebener Grenzen (Tool-Berechtigung `auto`).
 
-**Abnahme:** H-009.
+**Abnahme:** H-009 – erfüllt (Smoke-Test 09.12.2026: Zeitplan-Tick, git_watch, outdated_dependencies, weekly_project_report mit gemma4). Nicht live getestet: tasks_from_conversations und daily_agenda gegen echte Nextcloud (nur gemockt). Benachrichtigung per Nextcloud/E-Mail: später.
 
 ### Später (nicht im MVP)
 - [x] **Container-Betrieb, Stufe 1 (erledigt 08.12.2026):** `compose.yaml` (Postgres, Redis, Backend, Worker, Frontend/nginx), Images auf GHCR per GitHub Actions (`.github/workflows/ci.yml`: Tests bei Push/PR, Images bei main/Tags), Ollama auf dem Host, Sprache im Backend-Container auf CPU (ohne CUDA-Wheels). Verbindungen in der Weboberfläche (Einstellungen). Offen: Stufe 2 = Sprachdienst `hermann-speech` auf dem Host (siehe unten).

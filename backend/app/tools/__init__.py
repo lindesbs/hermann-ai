@@ -3,6 +3,8 @@
 - Argumente werden serverseitig mit dem Pydantic-Modell des Tools validiert.
 - Tools mit requires_approval werden NIE direkt ausgeführt, sondern erzeugen eine Freigabe (Approval, pending).
   Ausgeführt werden sie erst über execute_approval() (POST /approvals/{id}/approve).
+  Ausnahme (Phase 6, ADR-0008): Aufrufe eines Workflows (actor „automation:…“, ohne Gespräch) führen das Tool
+  direkt aus, wenn es in tool_permissions auf „auto“ steht. Für den Chat gilt das nie.
 - Jede Ausführung landet im AuditLog.
 - Tools können zusätzliche SSE-Events melden (ToolContext.events, z. B. memory_saved); der Chat sendet sie weiter.
 """
@@ -19,7 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.models import Approval, AuditLog, Memory
+from app.models import Approval, AuditLog, Memory, ToolPermission
 from app.services import memory as memory_service
 
 
@@ -184,11 +186,12 @@ TOOLS: dict[str, ToolSpec] = {
     ]
 }
 
+from app.tools.automation import TOOLS as AUTOMATION_TOOLS
 from app.tools.knowledge import TOOLS as KNOWLEDGE_TOOLS
 from app.tools.nextcloud import TOOLS as NEXTCLOUD_TOOLS
 from app.tools.projects import TOOLS as PROJECT_TOOLS
 
-TOOLS.update({t.name: t for t in [*NEXTCLOUD_TOOLS, *KNOWLEDGE_TOOLS, *PROJECT_TOOLS]})
+TOOLS.update({t.name: t for t in [*NEXTCLOUD_TOOLS, *KNOWLEDGE_TOOLS, *PROJECT_TOOLS, *AUTOMATION_TOOLS]})
 
 
 # --- Gateway ---------------------------------------------------------------------------------------------------
@@ -213,6 +216,22 @@ async def _run(session: AsyncSession, spec: ToolSpec, args: BaseModel, ctx: Tool
     return status, result
 
 
+AUTOMATION_ACTOR = "automation:"
+
+
+async def tool_mode(session: AsyncSession, name: str) -> str:
+    """approval (Standard) | auto."""
+    perm = await session.get(ToolPermission, name)
+    return perm.mode if perm else "approval"
+
+
+async def _auto_allowed(session: AsyncSession, name: str, actor: str, conversation_id: uuid.UUID | None) -> bool:
+    """Nur Workflows (Actor-Präfix UND kein Gespräch – der Chat hat immer eines) und nur bei Modus auto."""
+    if not actor.startswith(AUTOMATION_ACTOR) or conversation_id is not None:
+        return False
+    return await tool_mode(session, name) == "auto"
+
+
 async def call_tool(
     session: AsyncSession, name: str, raw_args: dict[str, Any], *, actor: str, conversation_id: uuid.UUID | None,
     message_id: uuid.UUID | None = None, sources: list[dict[str, Any]] | None = None,
@@ -223,7 +242,7 @@ async def call_tool(
     """
     spec = TOOLS[name]
     args = spec.args_model.model_validate(raw_args)
-    if not spec.requires_approval:
+    if not spec.requires_approval or await _auto_allowed(session, name, actor, conversation_id):
         ctx = ToolContext(session, actor, conversation_id, message_id, sources=sources if sources is not None else [])
         _, result = await _run(session, spec, args, ctx)
         await session.commit()
