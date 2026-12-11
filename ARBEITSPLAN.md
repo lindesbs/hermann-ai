@@ -180,6 +180,51 @@ Langzeitgedächtnis: Hermann merkt sich Fakten, Vorlieben und Entscheidungen –
 
 ---
 
+## 2b. Abgleich mit `DefinitionOfDone.md` (11.12.2026)
+
+Ziel zuerst: **funktionierende Alpha** = Phasen 1–6 + „Später“-Punkte, gemeinsam im Browser durchgetestet und
+korrigiert (keine Versionen/Releases bis dahin). Die P0-Kriterien des Katalogs sind danach das Ziel für die
+erste produktive Version.
+
+Stand der P0-Kriterien (✓ erfüllt, ◐ teilweise, ✗ fehlt):
+
+| ID | Kriterium | Stand |
+|----|-----------|-------|
+| A1 | Inbox-Triage | ✗ kein IMAP |
+| A2 | Antwortentwurf in Entwürfe, nie senden | ✗ kein IMAP |
+| A4 | Aufgaben aus E-Mails | ✗ (gibt es für Gespräche: Workflow „Aufgaben aus Gesprächen“) |
+| A7 | Senden nur mit Freigabe | ◐ Freigabe-Mechanik vorhanden (Tool-Gateway), Mail-Versand fehlt |
+| B1 | Datei finden | ◐ Suche in indexierten Dokumenten (`knowledge_search`), keine Live-Suche nach Name/Pfad in Nextcloud |
+| B3 | Kalender-Kollisionen proaktiv | ✗ Termine lesen/anlegen ja, keine Kollisionsprüfung |
+| B7 | Freigabelinks sicher setzen | ✗ kein Teilen |
+| C1 | PR-Bewertung (Diff, Stil, Sicherheit, Breaking Changes) | ✗ PRs werden nur gelistet |
+| C5 | CI-Fehlerdiagnose aus Logs | ◐ roter CI-Status erkannt, Logs werden nicht gelesen |
+| C7 | Secrets im Diff markieren, nie ausgeben | ✗ |
+| D1 | Daily-Briefing (Mails, Termine, PRs/Issues) | ◐ „Tägliche Kalenderübersicht“ + „Git-Überwachung“ getrennt, Mails fehlen |
+| D5 | Rechtliches/Personal → eskalieren | ◐ alle Schreibaktionen brauchen Freigabe; keine inhaltliche Erkennung |
+| E1 | Nur lokal verarbeitet | ✓ Ollama lokal; Datenschutz-Dokument fehlt |
+| E2 | Audit-Trail für den User nachprüfbar | ◐ Audit-Log in der DB, keine Ansicht |
+| E3 | Latenz ≤ 5 s / ≤ 60 s mit Fortschritt | ? nicht systematisch gemessen |
+| E4 | Klare Meldung bei Ausfall | ◐ deutsche Fehlermeldungen, Retry nur teilweise |
+| E5 | „nicht gefunden“ statt Erfindung | ? Prompt-Regeln, nicht systematisch geprüft |
+| E6 | Rechte/Autonomie pro System | ◐ Verbindungen + Tool-Berechtigungen (Freigabe/automatisch), Stufe „nur lesen“ pro System fehlt |
+
+Neue Phasen nach der Alpha (Reihenfolge nach Nutzen, Vorschlag des Katalogs):
+
+- **Phase 7 – E-Mail (IMAP/SMTP):** Verbindungstyp IMAP; lesen/suchen; Triage-Workflow (sofort/wichtig/wartend/FYI/Spam);
+  Aufgaben- und Terminvorschläge aus Mails; Antwortentwürfe per IMAP APPEND in „Entwürfe“ (Freigabe); Senden nur mit
+  Freigabe; Thread-Zusammenfassung. → A1–A5, A7
+- **Phase 8 – Code-Review & CI:** PR-Diff holen und bewerten (Stil, Sicherheit, Breaking Changes), CI-Logs holen und
+  Ursache benennen, Secret-Scanner (Muster wie gitleaks) für Diffs und als Ausgabefilter. → C1, C2, C5, C7
+- **Phase 9 – Nextcloud & Briefing:** Live-Dateisuche (WebDAV SEARCH), Kalender-Kollisionen mit Alternativen, Teilen
+  mit sicheren Voreinstellungen (nie öffentlich ohne ausdrückliche Angabe), Daily-Briefing aus Mails + Terminen + PRs. → B1, B3, B7, D1
+- **Phase 10 – Vertrauen:** Audit-Ansicht in der Weboberfläche, Autonomie pro System (lesen/vorschlagen/automatisch),
+  Eskalation bei rechtlichen/personellen Themen, Eval-Set für Halluzinationen und Latenzmessung, Datenschutz-Dokument. → D5, E1–E6
+
+P1/P2-Punkte (A3, A5, A6, B2, B4–B6, C3, C4, C6, D2–D4) werden in diesen Phasen mitgenommen, wo sie billig sind.
+
+---
+
 ## 3. Querschnittsthemen (laufend)
 - Tests: Unit-Tests pro Adapter, Integrationstests mit Containern (Postgres, Nextcloud), Eval-Set für Agentenantworten.
 - Dokumentation: ADR pro Entscheidung, OpenAPI automatisch durch FastAPI.
