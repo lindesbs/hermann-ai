@@ -8,7 +8,11 @@ compose=$(command -v podman >/dev/null && echo "podman compose" || echo "docker 
 
 curl -sf http://127.0.0.1:11434/api/tags >/dev/null || echo "WARNUNG: Ollama nicht erreichbar (ollama serve)."
 $compose --profile dev up -d postgres-dev redis-dev
-until $compose --profile dev exec -T postgres-dev pg_isready -U hermann >/dev/null 2>&1; do sleep 1; done
+for i in $(seq 60); do
+  $compose --profile dev exec -T postgres-dev pg_isready -U hermann >/dev/null 2>&1 && break
+  [ "$i" = 60 ] && { echo "PostgreSQL startet nicht – $compose --profile dev logs postgres-dev"; exit 1; }
+  sleep 1
+done
 
 unset VIRTUAL_ENV; export PYTHONUNBUFFERED=1
 (cd backend && uv sync -q && uv run alembic upgrade head)

@@ -65,6 +65,8 @@ services:
     <<: *postgres
     profiles: [dev]
     restart: "no"
+    # fest "hermann" wie backend/app/core/config.py, nicht das Betriebs-Passwort aus .env
+    environment: { POSTGRES_USER: hermann, POSTGRES_PASSWORD: hermann, POSTGRES_DB: hermann }
     ports: ["127.0.0.1:5432:5432"]
     volumes:
       - pgdata-dev:/var/lib/postgresql/data
