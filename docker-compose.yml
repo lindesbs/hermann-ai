@@ -1,0 +1,114 @@
+# Hermann – einzige Compose-Datei. Ollama läuft auf dem Host (GPU), alles andere hier.
+# Betrieb: cp .env.example .env  &&  docker compose up -d     (oder podman compose)
+#          docker compose exec backend hermann token create mein-pc  →  http://127.0.0.1:8080
+# Entwicklung (./dev.sh):  docker compose --profile dev up -d postgres-dev redis-dev
+# Integrationstests:       docker compose --profile test up -d nextcloud-test forgejo-test
+# Von außen erreichbar ist nichts: nur Ports auf 127.0.0.1; Postgres/Redis im Betrieb nur im internen Netz
+# (ohne Port, ohne Internetzugang).
+name: hermann
+
+x-backend: &backend
+  image: ghcr.io/lindesbs/hermann-backend:${HERMANN_VERSION:-latest}
+  restart: unless-stopped
+  environment:
+    HERMANN_DATABASE_URL: postgresql+asyncpg://hermann:${POSTGRES_PASSWORD:-hermann}@postgres:5432/hermann
+    HERMANN_REDIS_URL: redis://redis:6379
+    HERMANN_OLLAMA_URL: ${HERMANN_OLLAMA_URL:-http://host.docker.internal:11434}
+    # optional: Sprachdienst hermann-speech auf dem Host; leer = Sprache im Container auf der CPU
+    # (Parakeet ist dort schnell genug, ADR-0013 – der Host-Dienst ist nur noch für Whisper/GPU nötig)
+    HERMANN_SPEECH_URL: ${HERMANN_SPEECH_URL:-}
+    HERMANN_SPEECH_TOKEN: ${HERMANN_SPEECH_TOKEN:-}
+    # MCP-Werkzeuge externer Server: Zeitlimit (Sekunden) und maximale Antwortlänge (Zeichen)
+    HERMANN_MCP_TIMEOUT: ${HERMANN_MCP_TIMEOUT:-30}
+    HERMANN_MCP_MAX_OUTPUT: ${HERMANN_MCP_MAX_OUTPUT:-20000}
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  networks: [default, intern]
+  volumes:
+    - hermann-data:/data  # secret.key (Zugangsdaten-Schlüssel!), Spiegel-Repos, Sprachmodelle (HF-Cache)
+    - ${HERMANN_FILES_DIR:-./dateien}:/dateien:ro  # lokale Projekte/Dokumente, im Container unter /dateien
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  backend:
+    <<: *backend
+  worker:
+    <<: *backend
+    command: ["hermann-worker"]
+  frontend:
+    image: ghcr.io/lindesbs/hermann-frontend:${HERMANN_VERSION:-latest}
+    restart: unless-stopped
+    ports: ["127.0.0.1:${HERMANN_PORT:-8080}:80"]  # nur lokal erreichbar
+    depends_on: [backend]
+  postgres: &postgres
+    image: docker.io/pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hermann
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hermann}
+      POSTGRES_DB: hermann
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hermann"]
+      interval: 5s
+    networks: [intern]
+  redis: &redis
+    image: docker.io/library/redis:7-alpine
+    restart: unless-stopped
+    networks: [intern]
+
+  # Entwicklung: Backend/Worker laufen nativ auf dem Host und brauchen die Ports (nur 127.0.0.1)
+  postgres-dev:
+    <<: *postgres
+    profiles: [dev]
+    restart: "no"
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+      - ./infrastructure/postgres-init:/docker-entrypoint-initdb.d:ro,Z
+    networks: [default]
+  redis-dev:
+    <<: *redis
+    profiles: [dev]
+    restart: "no"
+    ports: ["127.0.0.1:6379:6379"]
+    networks: [default]
+
+  # Testinstanzen für Integrationstests, nicht für echte Daten
+  nextcloud-test:  # http://127.0.0.1:8081, admin / hermann-test-admin
+    image: docker.io/library/nextcloud:stable-apache
+    profiles: [test]
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: hermann-test-admin
+      NEXTCLOUD_TRUSTED_DOMAINS: "127.0.0.1 localhost"
+    ports: ["127.0.0.1:8081:80"]
+    volumes: ["nc-test:/var/www/html"]
+  forgejo-test:  # http://127.0.0.1:3001, hermann-admin / hermann-test-admin (per `forgejo admin user create`)
+    image: codeberg.org/forgejo/forgejo:11
+    profiles: [test]
+    environment:
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__database__DB_TYPE: sqlite3
+      FORGEJO__server__ROOT_URL: http://127.0.0.1:3001/
+      FORGEJO__server__HTTP_PORT: "3000"
+      FORGEJO__server__DISABLE_SSH: "true"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+    ports: ["127.0.0.1:3001:3000"]
+    volumes: ["fj-test:/data"]
+
+networks:
+  intern:
+    internal: true  # kein Zugang nach außen, keine Ports
+
+volumes:
+  hermann-data:
+  pgdata:
+  # Namen der bisherigen infrastructure/-Dateien, damit Entwicklungs- und Testdaten erhalten bleiben
+  pgdata-dev: { name: infrastructure_pgdata }
+  nc-test: { name: infrastructure_nc-test }
+  fj-test: { name: infrastructure_fj-test }

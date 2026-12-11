@@ -7,7 +7,7 @@ FastAPI + PostgreSQL/pgvector + Pydantic AI (gemma4 über Ollama). API-Vertrag: 
 ```bash
 cd backend
 uv sync                                                    # Python 3.12, Abhängigkeiten
-podman compose -f ../infrastructure/compose.yaml up -d     # oder docker compose; Postgres + Redis (Ollama läuft nativ)
+podman compose -f ../docker-compose.yml --profile dev up -d postgres-dev redis-dev  # Postgres + Redis (Ollama läuft nativ)
 uv run alembic upgrade head                                # Tabellen anlegen
 uv run hermann token create mein-pc                        # Token wird nur EINMAL angezeigt
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000

@@ -77,7 +77,7 @@ als „Fehler: …“ an das Modell zurück – der Chat bricht nicht ab. Die AP
 - Gegen die Testinstanz: `tests/test_nextcloud_integration.py`, übersprungen ohne `HERMANN_TEST_NC_URL/USER/PASSWORD`
   oder wenn die Instanz nicht erreichbar ist:
   ```bash
-  podman compose -f infrastructure/compose.nextcloud-test.yaml up -d
+  podman compose --profile test up -d nextcloud-test
   cd backend && set -a && . ./.env.nctest && set +a && uv run pytest -q
   ```
   `backend/.env.nctest` (nicht im Git) enthält die drei Variablen. Die Tests arbeiten im eigenen Kalender

@@ -1,7 +1,7 @@
 # Vertrag Phase 3 – Nextcloud
 
 ## Testinstanz
-`podman compose -f infrastructure/compose.nextcloud-test.yaml up -d` → `http://127.0.0.1:8081`, Login `admin` / `hermann-test-admin`
+`podman compose --profile test up -d nextcloud-test` → `http://127.0.0.1:8081`, Login `admin` / `hermann-test-admin`
 (Apps calendar, contacts, tasks installiert). Integrationstests lesen `HERMANN_TEST_NC_URL`, `HERMANN_TEST_NC_USER`,
 `HERMANN_TEST_NC_PASSWORD` (Defaults = Testinstanz) und werden übersprungen, wenn die Instanz nicht erreichbar ist.
 Tests legen eigene Daten an (Präfix `hermann-test-`) und räumen auf. Kalender-Tests nutzen einen eigenen Kalender `hermann-test`.

@@ -74,7 +74,7 @@ hermann connection test codeberg                       # prüft /user, speichert
 - `tests/test_repohost_unit.py`: MockTransport (Paginierung, PR/Issue, Draft, CI, Rate-Limit, ETag, Fehler).
 - `tests/test_repohost_forgejo.py`: gegen die Forgejo-Testinstanz (`.env.fjtest`), legt `hermann-test-<zufall>` an
   und löscht es. Das Test-Token hat kein `write:user`; zum Anlegen des Repos wird dann das Admin-Passwort der
-  Testinstanz verwendet (`HERMANN_TEST_FJ_PASSWORD`, Standard aus `infrastructure/compose.forgejo-test.yaml`).
+  Testinstanz verwendet (`HERMANN_TEST_FJ_PASSWORD`, Standard aus `docker-compose.yml` (Profil `test`, Dienst `forgejo-test`)).
   Optional echtes GitHub mit `HERMANN_TEST_GH_TOKEN` (nur lesend).
 - `tests/test_repo_write.py`: Tools nur nach Freigabe (Fake-Host); gegen die Forgejo-Testinstanz Issue + Kommentar
   über das Gateway und ein temporäres Nur-Lese-Token (Lesen ok, Schreiben → „Keine Schreibberechtigung“).

@@ -1,4 +1,4 @@
-"""Phase 3 gegen die Nextcloud-Testinstanz (infrastructure/compose.nextcloud-test.yaml).
+"""Phase 3 gegen die Nextcloud-Testinstanz (docker-compose.yml, Profil test: nextcloud-test).
 
 Nur mit HERMANN_TEST_NC_URL/USER/PASSWORD (z. B. `set -a; . ./.env.nctest; set +a`) und erreichbarer Instanz.
 Alle Objekte landen im eigenen Kalender `hermann-test` (VEVENT+VTODO), der am Ende gelöscht wird.

@@ -1,6 +1,6 @@
 [project]
 name = "hermann"
-version = "0.6.0"
+version = "0.1.0a0"
 license = "AGPL-3.0-only"
 description = "Hermann – persönlicher, lokaler KI-Assistent"
 requires-python = ">=3.12,<3.14"  # faster-whisper/ctranslate2: noch keine Wheels für 3.14 (ADR-0002)

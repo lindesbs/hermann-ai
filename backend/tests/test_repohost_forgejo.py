@@ -1,4 +1,4 @@
-"""Integration gegen die Forgejo-Testinstanz (infrastructure/compose.forgejo-test.yaml) und optional echtes GitHub.
+"""Integration gegen die Forgejo-Testinstanz (docker-compose.yml, Profil test: forgejo-test) und optional echtes GitHub.
 
 Forgejo: HERMANN_TEST_FJ_URL/_USER/_TOKEN (backend/.env.fjtest). Anlegen des Test-Repos braucht den Scope
 write:user; fehlt er dem Token, wird stattdessen das Admin-Passwort der Testinstanz verwendet

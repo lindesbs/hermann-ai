@@ -35,7 +35,7 @@ schreibende Aktionen brauchen eine ausdrückliche Freigabe und landen im Audit-L
 
 ## Betrieb mit Docker/Podman
 
-Images: `ghcr.io/lindesbs/hermann-backend`, `ghcr.io/lindesbs/hermann-frontend` (Tags `latest` = main, `0.5.0`, …).
+Images: `ghcr.io/lindesbs/hermann-backend`, `ghcr.io/lindesbs/hermann-frontend` (Tag `latest` = main; Alpha, noch keine Versionen).
 Ollama läuft auf dem Host und muss für Container erreichbar sein (`OLLAMA_HOST=0.0.0.0`, Port 11434 per Firewall
 nach außen sperren). Spracherkennung läuft im Container auf der CPU – mit Parakeet schnell genug (ADR-0013). Der Sprachdienst
 `hermann-speech` auf dem Host ist nur noch für Whisper mit GPU nötig:
@@ -54,6 +54,11 @@ docker compose up -d            # oder: podman compose up -d
 docker compose exec backend hermann token create mein-pc
 ```
 
+Es gibt nur eine Compose-Datei (`docker-compose.yml`); ohne `--profile` startet sie nur den Betrieb.
+Von außen ist nichts erreichbar: einziger Port ist die Weboberfläche auf `127.0.0.1`, PostgreSQL und Redis
+hängen nur im internen Netz `intern` (kein Port, kein Internetzugang). Ollama auf dem Host lauscht dagegen für die
+Container auf allen Adressen – Port 11434 in der Firewall von außen sperren (z. B. `sudo ufw deny in on <lan-iface> to any port 11434`).
+
 Danach http://127.0.0.1:8080 öffnen, Token eingeben, unter **Einstellungen → Verbindungen** Nextcloud,
 GitHub oder Forgejo einrichten. Lokale Projekte/Dokumente aus `HERMANN_FILES_DIR` erscheinen im Container
 unter `/dateien` (schreibgeschützt). Wichtig fürs Backup: Volume `hermann-data` (enthält `secret.key`) und `pgdata`.
@@ -63,9 +68,18 @@ unter `/dateien` (schreibgeschützt). Wichtig fürs Backup: Volume `hermann-data
 
 Voraussetzungen: Ollama, Podman oder Docker, [uv](https://docs.astral.sh/uv/), pnpm, NVIDIA-GPU (empfohlen, für Whisper/LLM).
 
+Einmalig: `ollama pull gemma4:e4b && ollama pull qwen3-embedding:0.6b`. Danach startet **ein Aufruf** alles
+(PostgreSQL + Redis, Migrationen, Backend mit Auto-Reload, Worker, Frontend; Ctrl+C beendet alles außer den Containern):
+
 ```bash
-ollama pull gemma4:e4b && ollama pull qwen3-embedding:0.6b
-podman compose -f infrastructure/compose.yaml up -d      # PostgreSQL + Redis
+./dev.sh                                                  # → http://127.0.0.1:5173
+cd backend && uv run hermann token create mein-pc         # einmalig, Token im Browser eingeben
+```
+
+Einzeln von Hand:
+
+```bash
+podman compose --profile dev up -d postgres-dev redis-dev  # PostgreSQL + Redis (nur 127.0.0.1)
 
 cd backend
 uv sync
@@ -99,7 +113,7 @@ cd frontend && pnpm test && pnpm build
 ```
 
 Integrationstests gegen lokale Testinstanzen von Nextcloud und Forgejo:
-`infrastructure/compose.nextcloud-test.yaml`, `infrastructure/compose.forgejo-test.yaml`
+`podman compose --profile test up -d nextcloud-test forgejo-test`
 (Details in `docs/development/nextcloud.md` und `docs/development/repohosts.md`).
 
 ## Lizenz
