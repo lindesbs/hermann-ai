@@ -1,6 +1,7 @@
 # Repo-Hosts (GitHub, Forgejo) – Phase 5
 
-Nur lesende Adapter hinter dem Interface `app.integrations.repohost.RepoHost` (ADR-0005, ADR-0007).
+Adapter hinter dem Interface `app.integrations.repohost.RepoHost` (ADR-0005, ADR-0007): lesend, dazu Issues
+anlegen und kommentieren – nur über freigabepflichtige Tools (ADR-0011).
 
 ## Verwendung
 ```python
@@ -11,12 +12,27 @@ repos = await host.list_repos()                     # list[RepoInfo]
 items = await host.list_issues("owner/repo")        # Issues UND PRs, kind="issue"|"pr", draft nur bei PRs
 rel = await host.latest_release("owner/repo")       # None, wenn kein Release
 ci = await host.ci_status("owner/repo", "main")     # state success|failure|pending|none
+issue = await host.create_issue("owner/repo", "Titel", "Text", ["bug"])  # → Issue (number, url)
+url = await host.comment("owner/repo", 12, "Text")  # Issue ODER PR; → URL des Kommentars
 ```
 Alle Fehler sind `RepoHostError` mit deutscher `message` und `status_code`:
 401/403 → 502 „Zugang abgelehnt – Token prüfen“, 404 → 404, nicht erreichbar/Timeout → 502, Rate-Limit → 503.
 Das Token erscheint nie in Meldungen, Logs, URLs oder `repr()`.
 
 `host_from_connection(conn)` liefert die Implementierung zu einer bereits geladenen `Connection` (genutzt vom CLI).
+
+## Schreiben (ADR-0011)
+- Nur über die Chat-Tools `create_repo_issue` / `comment_repo_issue` (`app/tools/projects.py`, Freigabe nötig;
+  Ziel per `project` oder `connection` + `repo`). Freigabetext z. B. „Issue „Login kaputt“ in o/r (github) anlegen –
+  Labels: bug; Text: „…““.
+- Gemeinsam in `HttpRepoHost` (gleiche Endpunkte auf beiden Hosts); Forgejo übersetzt Label-Namen in IDs
+  (`GET /labels`, nur Repo-Labels; unbekannte Labels → 409 mit den vorhandenen).
+- Fehler: 403 → 409 „Keine Schreibberechtigung für „o/r“ – dem Token fehlt das Recht …“ (mit nötigem Scope),
+  404 → 404 (Repo bzw. „Issue/PR #n“), 410 (GitHub, Issues deaktiviert) → 409, Rate-Limit → 503.
+  Keine Wiederholung, kein ETag-Cache.
+- **Token-Rechte:** Lesen reicht wie bisher. Zum Schreiben zusätzlich GitHub fine-grained „Issues: Read and
+  write“ (klassisches Token: `repo` bzw. `public_repo`; für Kommentare an PRs ggf. zusätzlich „Pull requests:
+  Read and write“ – nicht verifiziert), Forgejo `write:issue` statt `read:issue`.
 
 ## Rate-Limit (GitHub)
 - `host.rate_remaining` / `host.rate_reset` (UTC) aus `X-RateLimit-*` der letzten Antwort; Forgejo: `None`.
@@ -60,3 +76,5 @@ hermann connection test codeberg                       # prüft /user, speichert
   und löscht es. Das Test-Token hat kein `write:user`; zum Anlegen des Repos wird dann das Admin-Passwort der
   Testinstanz verwendet (`HERMANN_TEST_FJ_PASSWORD`, Standard aus `infrastructure/compose.forgejo-test.yaml`).
   Optional echtes GitHub mit `HERMANN_TEST_GH_TOKEN` (nur lesend).
+- `tests/test_repo_write.py`: Tools nur nach Freigabe (Fake-Host); gegen die Forgejo-Testinstanz Issue + Kommentar
+  über das Gateway und ein temporäres Nur-Lese-Token (Lesen ok, Schreiben → „Keine Schreibberechtigung“).

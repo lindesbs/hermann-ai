@@ -18,8 +18,10 @@ schreibende Aktionen brauchen eine ausdrückliche Freigabe und landen im Audit-L
 | Nextcloud: Termine, Aufgaben, Kontakte, Dateien (CalDAV/CardDAV/WebDAV) | fertig |
 | Wissen: Ordner indexieren (PDF, DOCX, ODT, XLSX, Markdown, Text), Antworten mit Quellen | fertig |
 | Projekte: Git-Analyse, Issues/PRs/CI (GitHub, Forgejo), Stack, veraltete Abhängigkeiten | fertig |
+| GitHub/Forgejo: Issues anlegen und kommentieren (nur nach Freigabe) | fertig |
 | Automatisierung: Workflows mit Zeitplan, Benachrichtigungen, automatische Aktionen nur nach Freigabe | fertig |
-| Betrieb in Docker/Podman (Images auf GHCR) | fertig |
+| Benachrichtigungen zusätzlich per E-Mail (SMTP) oder Nextcloud (Talk/Benachrichtigung) | fertig |
+| Betrieb in Docker/Podman (Images auf GHCR), Sprachdienst optional auf dem Host (GPU) | fertig |
 | Verbindungen (Nextcloud, GitHub, Forgejo) in der Weboberfläche verwalten | fertig |
 
 ## Technik
@@ -33,7 +35,16 @@ schreibende Aktionen brauchen eine ausdrückliche Freigabe und landen im Audit-L
 
 Images: `ghcr.io/lindesbs/hermann-backend`, `ghcr.io/lindesbs/hermann-frontend` (Tags `latest` = main, `0.5.0`, …).
 Ollama läuft auf dem Host und muss für Container erreichbar sein (`OLLAMA_HOST=0.0.0.0`, Port 11434 per Firewall
-nach außen sperren). Spracherkennung läuft im Container auf der CPU.
+nach außen sperren). Spracherkennung läuft im Container auf der CPU (langsam) – außer der Sprachdienst
+`hermann-speech` läuft auf dem Host mit GPU:
+
+```bash
+cd backend && uv sync
+HERMANN_SPEECH_HOST=172.17.0.1 HERMANN_SPEECH_TOKEN=<geheim> uv run hermann-speech   # Docker-Brücke, Port 8001
+```
+
+In `.env` dann `HERMANN_SPEECH_URL=http://host.docker.internal:8001` und dasselbe `HERMANN_SPEECH_TOKEN` setzen.
+systemd-User-Unit und Podman-Hinweise: `docs/development/speech.md` (ADR-0009).
 
 ```bash
 cp .env.example .env            # Passwort, Port, Dateiordner anpassen

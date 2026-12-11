@@ -1,4 +1,5 @@
 """RepoHost-Implementierungen mit httpx.MockTransport (Antworten in der Form echter GitHub-/Forgejo-Antworten)."""
+import json
 import time
 
 import httpx
@@ -342,3 +343,78 @@ async def test_get_repo_host(session):
         with pytest.raises(RepoHostError) as exc:
             await get_repo_host(session, name)
         assert exc.value.status_code == 409 and text in exc.value.message
+
+
+# --- Schreiben (ADR-0011) --------------------------------------------------------------------------------------
+
+
+async def test_github_create_issue_and_comment():
+    def routes(r):
+        assert r.method == "POST" and r.headers["authorization"] == f"Bearer {TOKEN}"
+        body = json.loads(r.content)
+        if r.url.path == "/repos/o/r/issues":
+            assert body == {"title": "Neu", "body": "Text", "labels": ["bug"]}
+            return httpx.Response(201, json=gh_issue(7, title="Neu"), headers=headers())
+        if r.url.path == "/repos/o/r/issues/7/comments":
+            assert body == {"body": "Danke"}
+            return httpx.Response(201, json={"id": 1, "html_url": "https://github.com/o/r/issues/7#issuecomment-1"})
+        raise AssertionError(r.url)
+
+    host, rec = gh(routes)
+    issue = await host.create_issue("o/r", "Neu", "Text", ["bug"])
+    assert (issue.number, issue.title, issue.kind) == (7, "Neu", "issue")
+    assert await host.comment("o/r", 7, "Danke") == "https://github.com/o/r/issues/7#issuecomment-1"
+    assert "if-none-match" not in rec.requests[0].headers
+
+
+@pytest.mark.parametrize(("status", "code", "text"), [
+    (403, 409, "Keine Schreibberechtigung für „o/r“"),
+    (404, 404, "Issue/PR #3 in „o/r“ nicht gefunden"),
+    (410, 409, "Issues sind in „o/r“ deaktiviert"),
+    (401, 502, "Zugang abgelehnt"),
+])
+async def test_github_write_errors(status, code, text):
+    host, _ = gh(lambda r: httpx.Response(status, json={"message": f"x {TOKEN}"}, headers=headers()))
+    with pytest.raises(RepoHostError) as exc:
+        await host.comment("o/r", 3, "Hallo")
+    assert exc.value.status_code == code and text in exc.value.message and TOKEN not in str(exc.value)
+    if status == 403:
+        assert "Issues: Read and write" in exc.value.message
+
+
+async def test_write_rate_limit_403_is_rate_error():
+    host, _ = gh(lambda r: httpx.Response(403, json={}, headers=headers(remaining=0)))
+    with pytest.raises(RepoHostError) as exc:
+        await host.create_issue("o/r", "T", "")
+    assert exc.value.status_code == 503
+
+
+async def test_forgejo_create_issue_maps_label_names_to_ids():
+    labels = [{"id": 4, "name": "Bug"}, {"id": 9, "name": "feature"}]
+
+    def routes(r):
+        assert r.headers["authorization"] == "token t"
+        if r.method == "GET" and r.url.path == "/api/v1/repos/o/r/labels":
+            return httpx.Response(200, json=labels)
+        if r.method == "POST" and r.url.path == "/api/v1/repos/o/r/issues":
+            assert json.loads(r.content) == {"title": "Neu", "body": "", "labels": [4, 9]}
+            return httpx.Response(201, json=fj_issue(5, "2026-12-09T00:00:00Z"))
+        if r.method == "POST" and r.url.path == "/api/v1/repos/o/r/issues/5/comments":
+            return httpx.Response(201, json={"id": 2, "html_url": f"{FJ}/o/r/issues/5#issuecomment-2"})
+        raise AssertionError(r.url)
+
+    host = ForgejoHost("fj", FJ, "t", transport=httpx.MockTransport(routes))
+    issue = await host.create_issue("o/r", "Neu", "", ["bug", "Feature"])
+    assert issue.number == 5 and issue.kind == "issue"
+    assert await host.comment("o/r", 5, "ok") == f"{FJ}/o/r/issues/5#issuecomment-2"
+    with pytest.raises(RepoHostError) as exc:
+        await host.create_issue("o/r", "Neu", "", ["fehlt"])
+    assert exc.value.status_code == 409 and "„fehlt“" in exc.value.message and "Bug, feature" in exc.value.message
+
+
+async def test_forgejo_write_without_scope():
+    host = ForgejoHost("fj", FJ, "geheim123", transport=httpx.MockTransport(lambda r: httpx.Response(
+        403, json={"message": "token does not have at least one of required scope(s): [write:issue]"})))
+    with pytest.raises(RepoHostError) as exc:
+        await host.create_issue("o/r", "T", "x")
+    assert exc.value.status_code == 409 and "write:issue" in exc.value.message and "geheim123" not in str(exc.value)

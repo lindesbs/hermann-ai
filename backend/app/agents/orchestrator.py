@@ -97,7 +97,10 @@ PROJECT_RULES = (
     "Empfiehlst du nächste Schritte, begründe jeden mit den Daten: offene Pull Requests prüfen/mergen, rote CI "
     "reparieren, nicht committete Änderungen committen, Branches mit vielen Commits Vorsprung zusammenführen, "
     "Major-Updates einplanen, lange inaktive Projekte bewusst pausieren oder abschließen. Nenne nur, was die Werkzeuge "
-    "geliefert haben; meldet ein Werkzeug „noch nicht analysiert“ oder einen Fehler, sage das."
+    "geliefert haben; meldet ein Werkzeug „noch nicht analysiert“ oder einen Fehler, sage das. "
+    "Issues anlegen (create_repo_issue) oder Issues/Pull Requests kommentieren (comment_repo_issue) nur, wenn der "
+    "Benutzer es ausdrücklich verlangt – nie von dir aus, auch nicht als Folge einer Analyse; Titel und Text "
+    "formulierst du aus seinen Angaben. Beides wird erst nach seiner Freigabe ausgeführt."
 )
 
 AUTOMATION_RULES = (

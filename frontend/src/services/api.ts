@@ -477,6 +477,43 @@ export interface AppNotification {
   workflow_id: string | null
   approval_id: string | null
   read_at: string | null
+  /** Error from delivery via e-mail/Nextcloud (ADR-0010); missing on older servers. */
+  delivery_error?: string | null
+}
+
+export type ChannelKind = 'email' | 'nextcloud'
+export type NotificationLevel = 'info' | 'warning'
+
+export interface EmailChannelSettings {
+  host: string
+  port: number
+  security: 'starttls' | 'ssl' | 'none'
+  username: string | null
+  from_addr: string
+  to_addr: string
+}
+
+export interface NextcloudChannelSettings {
+  connection: string
+  method: 'talk' | 'notification'
+  target: string | null
+}
+
+export interface NotificationChannel {
+  kind: ChannelKind
+  enabled: boolean
+  min_level: NotificationLevel
+  /** null = not configured yet. */
+  settings: EmailChannelSettings | NextcloudChannelSettings | null
+  password_set: boolean
+}
+
+export interface NotificationChannelInput {
+  enabled: boolean
+  min_level: NotificationLevel
+  settings: EmailChannelSettings | NextcloudChannelSettings
+  /** E-mail only; omitted = unchanged, '' = delete. */
+  password?: string
 }
 
 export type ToolPermissionMode = 'approval' | 'auto'
@@ -635,6 +672,12 @@ export const api = {
   deleteNotification: async (id: string): Promise<void> => {
     await call(`/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
+
+  notificationChannels: () => json<NotificationChannel[]>('/notification-channels'),
+  saveNotificationChannel: (kind: ChannelKind, input: NotificationChannelInput) =>
+    json<NotificationChannel>(`/notification-channels/${kind}`, { method: 'PUT', body: JSON.stringify(input) }),
+  testNotificationChannel: (kind: ChannelKind) =>
+    json<{ ok: boolean; error: string | null }>(`/notification-channels/${kind}/test`, post()),
 
   toolPermissions: () => json<ToolPermission[]>('/tool-permissions'),
   setToolPermission: (tool: string, mode: ToolPermissionMode) =>

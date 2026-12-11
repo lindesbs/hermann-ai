@@ -12,6 +12,7 @@ from app.api.routes import (
     health,
     knowledge,
     memories,
+    notification_channels,
     projects,
     speech,
     tasks,
@@ -41,3 +42,4 @@ app.include_router(knowledge.router, prefix=PREFIX, tags=["knowledge"], dependen
 app.include_router(connections.router, prefix=PREFIX, tags=["connections"], dependencies=protected)
 app.include_router(projects.router, prefix=PREFIX, tags=["projects"], dependencies=protected)
 app.include_router(automation.router, prefix=PREFIX, tags=["automation"], dependencies=protected)
+app.include_router(notification_channels.router, prefix=PREFIX, tags=["notifications"], dependencies=protected)

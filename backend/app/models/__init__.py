@@ -292,6 +292,19 @@ class Notification(Base):
     workflow_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("workflows.id", ondelete="SET NULL"))
     approval_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("approvals.id", ondelete="SET NULL"))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delivery_error: Mapped[str | None] = mapped_column(Text)  # Zustellung per E-Mail/Nextcloud (ADR-0010)
+
+
+class NotificationChannel(Base):
+    """Zusätzlicher Zustellweg für Benachrichtigungen (ADR-0010). Secret (SMTP-Passwort) Fernet-verschlüsselt."""
+
+    __tablename__ = "notification_channels"
+
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)  # email | nextcloud
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    min_level: Mapped[str] = mapped_column(String(20), default="info", server_default="info")  # info | warning
+    settings: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    secret_encrypted: Mapped[str | None] = mapped_column(Text)
 
 
 class ToolPermission(Base):

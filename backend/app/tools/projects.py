@@ -1,10 +1,12 @@
-"""Projekt-Tools (Phase 5): lesend, ohne Freigabe. Daten aus dem jeweils letzten Snapshot (Abgleich im Worker)."""
+"""Projekt-Tools (Phase 5): lesend, ohne Freigabe. Daten aus dem jeweils letzten Snapshot (Abgleich im Worker).
+Dazu Issues anlegen/kommentieren auf GitHub/Forgejo – nur mit Freigabe (ADR-0011)."""
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 
+from app.integrations.repohost import RepoHostError, get_repo_host
 from app.models import Project, ProjectSnapshot
 from app.services import projects
 from app.services.projects.snapshot import stale_info
@@ -238,6 +240,78 @@ async def _get_project_history(args: HistoryArgs, ctx: ToolContext) -> str:
     return "\n".join(lines)
 
 
+class RepoTarget(BaseModel):
+    project: str | None = Field(default=None, max_length=100,
+                                description="Projektname (bevorzugt); alternativ connection + repo")
+    connection: str | None = Field(default=None, max_length=100, description="Name der GitHub-/Forgejo-Verbindung")
+    repo: str | None = Field(default=None, max_length=200, description="Repository „besitzer/name“")
+
+    @model_validator(mode="after")
+    def _target(self):
+        if not self.project and not (self.connection and self.repo):
+            raise ValueError("Entweder project oder connection und repo angeben.")
+        return self
+
+
+class CreateIssueArgs(RepoTarget):
+    title: str = Field(min_length=1, max_length=256, description="Titel des Issues")
+    body: str = Field(default="", max_length=65536, description="Beschreibung (Markdown)")
+    labels: list[str] | None = Field(default=None, max_length=10, description="Optional: vorhandene Label-Namen")
+
+
+class CommentArgs(RepoTarget):
+    number: int = Field(ge=1, description="Nummer des Issues oder Pull Requests")
+    body: str = Field(min_length=1, max_length=65536, description="Kommentartext (Markdown)")
+
+
+async def _repo_target(args: RepoTarget, ctx: ToolContext) -> tuple[str, str]:
+    """(Verbindung, besitzer/name); RepoHostError mit deutscher Meldung, wenn nicht auflösbar."""
+    if not args.project:
+        return args.connection, args.repo
+    found = await _resolve(ctx, args.project)
+    if isinstance(found, str):
+        raise RepoHostError(found, 409)
+    p = found[0]
+    if not (p.connection and p.repo):
+        raise RepoHostError(f"Projekt {p.name} hat kein GitHub-/Forgejo-Repository.", 409)
+    return p.connection, p.repo
+
+
+def _preview(text: str, n: int = 120) -> str:
+    text = " ".join(text.split())
+    return f"„{text[:n]}…“" if len(text) > n else f"„{text}“"
+
+
+async def _where(args: RepoTarget, ctx: ToolContext) -> str:
+    try:
+        conn, repo = await _repo_target(args, ctx)
+    except RepoHostError as exc:  # Zusammenfassung darf die Freigabe nicht verhindern; Ausführung meldet den Fehler
+        return f"{args.project} ({exc})"
+    return f"{repo} ({conn})"
+
+
+async def _summarize_issue(a: CreateIssueArgs, ctx: ToolContext) -> str:
+    extra = [f"Labels: {', '.join(a.labels)}"] if a.labels else []
+    extra.append(f"Text: {_preview(a.body)}" if a.body.strip() else "ohne Text")
+    return f"Issue „{a.title}“ in {await _where(a, ctx)} anlegen – {'; '.join(extra)}."
+
+
+async def _summarize_comment(a: CommentArgs, ctx: ToolContext) -> str:
+    return f"Kommentar zu #{a.number} in {await _where(a, ctx)} schreiben: {_preview(a.body)}."
+
+
+async def _create_repo_issue(args: CreateIssueArgs, ctx: ToolContext) -> str:
+    conn, repo = await _repo_target(args, ctx)
+    issue = await (await get_repo_host(ctx.session, conn)).create_issue(repo, args.title, args.body, args.labels)
+    return f"Issue #{issue.number} „{issue.title}“ in {repo} angelegt: {issue.url}"
+
+
+async def _comment_repo_issue(args: CommentArgs, ctx: ToolContext) -> str:
+    conn, repo = await _repo_target(args, ctx)
+    url = await (await get_repo_host(ctx.session, conn)).comment(repo, args.number, args.body)
+    return f"Kommentar zu #{args.number} in {repo} geschrieben: {url}"
+
+
 TOOLS = [
     ToolSpec(
         name="list_projects",
@@ -279,5 +353,23 @@ TOOLS = [
                     "Abhängigkeiten über die Zeit).",
         args_model=HistoryArgs,
         execute=_get_project_history,
+    ),
+    ToolSpec(
+        name="create_repo_issue",
+        description="Legt ein Issue in einem GitHub-/Forgejo-Repository an (per Projektname oder Verbindung + Repo). "
+                    "Nur auf ausdrücklichen Wunsch des Benutzers. Erfordert Freigabe.",
+        args_model=CreateIssueArgs,
+        execute=_create_repo_issue,
+        requires_approval=True,
+        summarize=_summarize_issue,
+    ),
+    ToolSpec(
+        name="comment_repo_issue",
+        description="Schreibt einen Kommentar zu einem Issue oder Pull Request auf GitHub/Forgejo (per Projektname "
+                    "oder Verbindung + Repo). Nur auf ausdrücklichen Wunsch des Benutzers. Erfordert Freigabe.",
+        args_model=CommentArgs,
+        execute=_comment_repo_issue,
+        requires_approval=True,
+        summarize=_summarize_comment,
     ),
 ]

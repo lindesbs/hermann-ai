@@ -19,8 +19,10 @@ export const GITHUB_URL = 'https://github.com'
 export const SECRET_HINT: Record<ConnectionType, string> = {
   nextcloud:
     'App-Passwort: in Nextcloud unter Einstellungen → Sicherheit → „Neues App-Passwort erstellen“. Nicht das normale Login-Passwort verwenden.',
-  github: 'Fine-grained Personal Access Token, nur lesende Rechte (z. B. Contents, Issues, Pull requests, Metadata: Read-only).',
-  forgejo: 'Zugangstoken mit den Bereichen read:repository, read:issue und read:user (Einstellungen → Anwendungen).',
+  github:
+    'Fine-grained Personal Access Token mit lesenden Rechten (Contents, Issues, Pull requests, Metadata: Read-only). Nur wenn Hermann (mit Freigabe) Issues anlegen oder kommentieren soll: „Issues: Read and write“.',
+  forgejo:
+    'Zugangstoken mit den Bereichen read:repository, read:issue und read:user (Einstellungen → Anwendungen). Nur wenn Hermann (mit Freigabe) Issues anlegen oder kommentieren soll: write:issue statt read:issue.',
 }
 
 export interface ConnectionForm {

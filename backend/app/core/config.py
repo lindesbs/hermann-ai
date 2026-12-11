@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path.home() / ".local/share/hermann"
     redis_url: str = "redis://127.0.0.1:6379"  # arq (ADR-0003)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    web_url: str | None = None  # Adresse der Weboberfläche für Links in E-Mail/Nextcloud (ADR-0010)
 
     # Modelle (ADR-0002)
     ollama_url: str = "http://127.0.0.1:11434"
@@ -21,6 +22,12 @@ class Settings(BaseSettings):
     whisper_model: str = "large-v3-turbo"
     whisper_device: str = "cuda"
     piper_voice: str = "de_DE-thorsten-medium"
+
+    # Sprachdienst auf dem Host (ADR-0009): gesetzt → Backend leitet /speech/* weiter, sonst In-Process
+    speech_url: str | None = None
+    speech_token: str | None = None  # gemeinsames Geheimnis, Header X-Hermann-Speech-Token
+    speech_host: str = "127.0.0.1"  # nur hermann-speech
+    speech_port: int = 8001
 
 
 settings = Settings()

@@ -141,6 +141,7 @@ async function decide(n: AppNotification, approve: boolean) {
             <small>{{ formatDate(n.created_at) }}</small>
           </header>
           <div class="md" v-html="renderMarkdown(n.body)" />
+          <small v-if="n.delivery_error" class="error">Zustellung fehlgeschlagen: {{ n.delivery_error }}</small>
           <div v-if="n.approval_id" class="actions">
             <template v-if="pendingIds.has(n.approval_id) && !decided[n.id]">
               <button type="button" class="primary" :disabled="deciding === n.id" @click="decide(n, true)">Freigeben</button>

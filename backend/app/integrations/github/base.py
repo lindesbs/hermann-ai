@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 import httpx
 
-from app.integrations.repohost import CIStatus, Release, RepoHostError
+from app.integrations.repohost import CIStatus, Issue, Release, RepoHostError
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +57,7 @@ class HttpRepoHost:
 
     label = "Repo-Host"
     min_rate_remaining: int | None = None  # GitHub: 50 (ADR-0007)
+    write_scope = "Schreibrecht für Issues"  # Hinweis in der 403-Meldung beim Schreiben
 
     def __init__(self, name: str, base_url: str, token: str, username: str | None = None, *,
                  transport: httpx.AsyncBaseTransport | None = None):
@@ -118,6 +119,48 @@ class HttpRepoHost:
         if reset and reset.isdigit():
             self._state.rate_reset = datetime.fromtimestamp(int(reset), UTC)
 
+    async def _send(self, client: httpx.AsyncClient, req: httpx.Request) -> httpx.Response:
+        try:
+            resp = await client.send(req)
+        except httpx.TimeoutException:
+            raise RepoHostError(f"{self.label} antwortet nicht ({self.base_url}, Zeitüberschreitung).") from None
+        except httpx.TransportError:
+            raise RepoHostError(f"{self.label} ist nicht erreichbar ({self.base_url}).") from None
+        self._update_rate(resp)
+        return resp
+
+    def _json(self, resp: httpx.Response, repo: str | None, *, write: bool = False, what: str | None = None) -> Any:
+        """Fehler auf deutsche RepoHostError abbilden, sonst JSON liefern."""
+        status = resp.status_code
+        if status in (403, 429) and (resp.headers.get("x-ratelimit-remaining") == "0"
+                                     or "retry-after" in resp.headers):
+            raise self._rate_error()
+        if write and status == 403:
+            raise RepoHostError(f"{self.label} ({self.name}): Keine Schreibberechtigung für „{repo}“ – dem Token "
+                                f"fehlt das Recht, Issues zu schreiben ({self.write_scope}). Lesen funktioniert "
+                                "weiterhin.", 409)
+        if status in (401, 403):
+            raise RepoHostError(f"{self.label} ({self.name}): Zugang abgelehnt – Token prüfen.")
+        if status == 404:
+            what = what or (f"Repository „{repo}“" if repo else "Ressource")
+            raise RepoHostError(f"{self.label} ({self.name}): {what} nicht gefunden oder kein Zugriff.", 404)
+        if status == 410:
+            raise RepoHostError(f"{self.label} ({self.name}): Issues sind in „{repo}“ deaktiviert.", 409)
+        if status >= 300:
+            log.warning("%s %s: HTTP %s für %s", self.label, self.name, status, resp.request.url.path)
+            raise RepoHostError(f"{self.label} ({self.name}) meldet Fehler {status}.")
+        try:
+            return resp.json()
+        except ValueError:
+            raise RepoHostError(f"{self.label} ({self.name}) liefert keine gültige Antwort.") from None
+
+    async def _post(self, url: str, body: dict, *, repo: str, what: str | None = None) -> Any:
+        """Schreibender Aufruf (ohne ETag-Cache, ohne Wiederholung)."""
+        self._check_rate()
+        async with self._client() as client:
+            resp = await self._send(client, client.build_request("POST", url, json=body))
+        return self._json(resp, repo, write=True, what=what)
+
     async def _get(self, client: httpx.AsyncClient, url: str, params: dict | None = None, *,
                    repo: str | None = None, allow: tuple[int, ...] = ()) -> tuple[Any, str | None]:
         """GET mit ETag-Cache. Liefert (JSON, next-URL); Status in allow → (None, None)."""
@@ -126,34 +169,14 @@ class HttpRepoHost:
         key = str(req.url)
         if cached := self._state.etags.get(key):
             req.headers["If-None-Match"] = cached[0]
-        try:
-            resp = await client.send(req)
-        except httpx.TimeoutException:
-            raise RepoHostError(f"{self.label} antwortet nicht ({self.base_url}, Zeitüberschreitung).") from None
-        except httpx.TransportError:
-            raise RepoHostError(f"{self.label} ist nicht erreichbar ({self.base_url}).") from None
-        self._update_rate(resp)
+        resp = await self._send(client, req)
         status = resp.status_code
         if status == 304 and cached:
             self._state.etags.move_to_end(key)
             return cached[1], cached[2]
         if status in allow:
             return None, None
-        if status in (403, 429) and (resp.headers.get("x-ratelimit-remaining") == "0"
-                                     or "retry-after" in resp.headers):
-            raise self._rate_error()
-        if status in (401, 403):
-            raise RepoHostError(f"{self.label} ({self.name}): Zugang abgelehnt – Token prüfen.")
-        if status == 404:
-            what = f"Repository „{repo}“" if repo else "Ressource"
-            raise RepoHostError(f"{self.label} ({self.name}): {what} nicht gefunden oder kein Zugriff.", 404)
-        if status >= 300:
-            log.warning("%s %s: HTTP %s für %s", self.label, self.name, status, req.url.path)
-            raise RepoHostError(f"{self.label} ({self.name}) meldet Fehler {status}.")
-        try:
-            data = resp.json()
-        except ValueError:
-            raise RepoHostError(f"{self.label} ({self.name}) liefert keine gültige Antwort.") from None
+        data = self._json(resp, repo)
         link = next_link(resp.headers.get("link"))
         if etag := resp.headers.get("etag"):
             self._state.etags[key] = (etag, data, link)
@@ -185,6 +208,26 @@ class HttpRepoHost:
             return None
         return Release(tag=data["tag_name"], name=data.get("name") or None, published_at=data.get("published_at"),
                        url=data["html_url"], prerelease=bool(data.get("prerelease")))
+
+    # --- Schreiben (nur über freigabepflichtige Tools, ADR-0011) ---
+
+    def _issue(self, d: dict[str, Any]) -> Issue:
+        raise NotImplementedError
+
+    async def _label_payload(self, full_name: str, labels: list[str]) -> list:
+        return labels  # GitHub: Namen; Forgejo überschreibt (IDs)
+
+    async def create_issue(self, full_name: str, title: str, body: str, labels: list[str] | None = None) -> Issue:
+        payload: dict[str, Any] = {"title": title, "body": body}
+        if labels:
+            payload["labels"] = await self._label_payload(full_name, labels)
+        return self._issue(await self._post(f"{self._repo_path(full_name)}/issues", payload, repo=full_name))
+
+    async def comment(self, full_name: str, number: int, body: str) -> str:
+        """Kommentar an Issue oder PR (beide Hosts: gemeinsamer Issue-Kommentar-Endpunkt); liefert die URL."""
+        data = await self._post(f"{self._repo_path(full_name)}/issues/{int(number)}/comments", {"body": body},
+                                repo=full_name, what=f"Issue/PR #{number} in „{full_name}“")
+        return data["html_url"]
 
     def _ref_path(self, ref: str) -> str:
         return quote(ref, safe="/")

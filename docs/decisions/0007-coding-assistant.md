@@ -1,6 +1,6 @@
 # ADR-0007: Coding Assistant (Phase 5)
 
-- **Status:** angenommen (08.12.2026)
+- **Status:** angenommen (08.12.2026); ergänzt durch ADR-0011 (Issues anlegen/kommentieren mit Freigabe)
 
 ## Entscheidungen
 - **Nur lesend.** Lokale Repos werden nie verändert: kein `fetch`, `checkout`, `gc`; Git-Aufrufe über `subprocess` mit fester Argumentliste (keine Shell) und `GIT_OPTIONAL_LOCKS=0`.

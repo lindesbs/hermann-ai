@@ -137,11 +137,14 @@ async def execute_run(session: AsyncSession, run_id: uuid.UUID) -> dict:
         message = str(exc) or type(exc).__name__
         await _finish(session, run, "error", error=message[:2000])
         return {"status": "error", "error": message}
+    ids = []
     for n in result.notifications:
-        session.add(Notification(title=n.title[:200], body=n.body, level=n.level, workflow_id=wf_id,
+        ids.append(uuid.uuid4())  # vorab, damit der Worker die Zustellung (ADR-0010) einreihen kann
+        session.add(Notification(id=ids[-1], title=n.title[:200], body=n.body, level=n.level, workflow_id=wf_id,
                                  approval_id=n.approval_id))
     await _finish(session, run, "ok", summary=result.summary or NO_NEWS)
-    return {"status": "ok", "summary": run.summary, "notifications": len(result.notifications)}
+    return {"status": "ok", "summary": run.summary, "notifications": len(ids),
+            "notification_ids": [str(i) for i in ids]}
 
 
 async def tick(session: AsyncSession, enqueue: Enqueue, now: datetime | None = None) -> int:

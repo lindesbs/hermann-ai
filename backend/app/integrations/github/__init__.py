@@ -1,4 +1,4 @@
-"""GitHub (github.com und Enterprise) – nur lesend, REST-API 2022-11-28 (ADR-0007)."""
+"""GitHub (github.com und Enterprise), REST-API 2022-11-28 (ADR-0007); Schreiben nur Issues/Kommentare (ADR-0011)."""
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
@@ -32,6 +32,7 @@ class GitHubHost(HttpRepoHost):
 
     label = "GitHub"
     min_rate_remaining = 50
+    write_scope = "Fine-grained-Token: „Issues: Read and write“, klassisches Token: Scope „repo“"
 
     @property
     def api_url(self) -> str:
@@ -80,6 +81,9 @@ class GitHubHost(HttpRepoHost):
                 state = "success" if run.get("conclusion") in _CHECK_OK else "failure"
             entries.append((run["name"], state))
         return aggregate(entries, ref)
+
+    def _issue(self, d: dict[str, Any]) -> Issue:
+        return _issue(d, {})
 
     def clone_auth(self) -> tuple[str, str]:
         return "x-access-token", self._token

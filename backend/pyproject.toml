@@ -36,6 +36,7 @@ dependencies = [
 [project.scripts]
 hermann = "app.cli:app"
 hermann-worker = "app.worker:main"
+hermann-speech = "app.speech_service:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8"]

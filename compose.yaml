@@ -11,6 +11,9 @@ x-backend: &backend
     HERMANN_DATABASE_URL: postgresql+asyncpg://hermann:${POSTGRES_PASSWORD:-hermann}@postgres:5432/hermann
     HERMANN_REDIS_URL: redis://redis:6379
     HERMANN_OLLAMA_URL: ${HERMANN_OLLAMA_URL:-http://host.docker.internal:11434}
+    # optional: Sprachdienst hermann-speech auf dem Host (GPU); leer = Sprache im Container auf der CPU
+    HERMANN_SPEECH_URL: ${HERMANN_SPEECH_URL:-}
+    HERMANN_SPEECH_TOKEN: ${HERMANN_SPEECH_TOKEN:-}
   extra_hosts: ["host.docker.internal:host-gateway"]
   volumes:
     - hermann-data:/data  # secret.key (Zugangsdaten-Schlüssel!), Spiegel-Repos, Whisper-Modell

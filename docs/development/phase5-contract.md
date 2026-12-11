@@ -42,6 +42,9 @@ Fehlende Teile sind `null` (z. B. kein Remote → `remote: null`).
 ## Chat-Tools (lesend, keine Freigabe)
 `list_projects()`, `get_project_status(project)` (Name, unscharf/case-insensitive), `get_open_items(project?)`, `get_outdated_dependencies(project?)`, `find_stale_projects(days=30)`, `get_project_history(project, days=90)`. Projektdokumentation über das vorhandene `knowledge_search(query, source=<Projektname>)` (Wissensquelle heißt wie das Projekt). Agent-Regeln: Status zusammenfassen, Empfehlungen für nächste Schritte begründen (offene PRs, rote CI, uncommitted Changes, Major-Updates, lange inaktiv).
 
+## Chat-Tools (schreibend, mit Freigabe – ADR-0011)
+`create_repo_issue(project | connection+repo, title, body="", labels?)`, `comment_repo_issue(project | connection+repo, number, body)` (Issue oder PR). Nur auf ausdrücklichen Wunsch des Benutzers; Details in `repohosts.md`.
+
 ## Hintergrund
 arq-Job `sync_project(project_id)` (je Projekt höchstens einer), Cron `sync_all_projects` alle 6 h. Sync-Reihenfolge: Mirror aktualisieren (nur Remote-only) → Git-Analyse → Remote (Issues/PRs/Release/CI) → Stack → Abhängigkeiten (gecacht 24 h) → Snapshot speichern. Teilfehler (z. B. Remote nicht erreichbar) landen in `sync_error`, Snapshot wird trotzdem mit den übrigen Teilen gespeichert.
 

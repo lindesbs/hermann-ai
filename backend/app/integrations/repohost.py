@@ -1,6 +1,7 @@
 """Gemeinsames Interface für GitHub und Forgejo (Phase 5, Vertrag: docs/development/phase5-contract.md).
 
-Nur lesend. Implementierungen: app.integrations.github.GitHubHost, app.integrations.forgejo.ForgejoHost.
+Lesend; schreibend nur Issues anlegen und kommentieren, ausschließlich über freigabepflichtige Tools (ADR-0011).
+Implementierungen: app.integrations.github.GitHubHost, app.integrations.forgejo.ForgejoHost.
 """
 from datetime import datetime
 from typing import Literal, Protocol
@@ -69,6 +70,10 @@ class RepoHost(Protocol):
     async def latest_release(self, full_name: str) -> Release | None: ...
     async def ci_status(self, full_name: str, ref: str) -> CIStatus: ...
     def clone_auth(self) -> tuple[str, str]: ...  # (benutzer, token) für git clone --mirror über HTTPS
+    # Schreiben (ADR-0011): 403 → RepoHostError 409 „Keine Schreibberechtigung …“
+    async def create_issue(self, full_name: str, title: str, body: str,
+                           labels: list[str] | None = None) -> Issue: ...
+    async def comment(self, full_name: str, number: int, body: str) -> str: ...  # Issue oder PR; liefert URL
 
 
 def host_from_connection(conn) -> RepoHost:

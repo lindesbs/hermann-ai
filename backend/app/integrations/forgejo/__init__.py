@@ -1,9 +1,9 @@
-"""Forgejo/Gitea (API /api/v1) – nur lesend (ADR-0007). Mehrere Instanzen = mehrere Connections."""
+"""Forgejo/Gitea (API /api/v1) – lesend (ADR-0007), Schreiben nur Issues/Kommentare (ADR-0011). Mehrere Instanzen = mehrere Connections."""
 from typing import Any, Literal
 from urllib.parse import quote
 
 from app.integrations.github.base import HttpRepoHost, aggregate
-from app.integrations.repohost import CIStatus, Issue, RepoInfo
+from app.integrations.repohost import CIStatus, Issue, RepoHostError, RepoInfo
 
 PAGE = 50  # Forgejo-Standardmaximum je Seite
 
@@ -32,6 +32,7 @@ class ForgejoHost(HttpRepoHost):
     """base_url: Instanz-URL, z. B. „https://codeberg.org“."""
 
     label = "Forgejo"
+    write_scope = "Scope „write:issue“"
 
     @property
     def api_url(self) -> str:
@@ -66,6 +67,22 @@ class ForgejoHost(HttpRepoHost):
         entries = [(s.get("context") or "status", _STATUS_MAP.get(s.get("status"), "pending"))
                    for s in data.get("statuses") or []]
         return aggregate(entries, ref)
+
+    def _issue(self, d: dict[str, Any]) -> Issue:
+        return _issue(d)
+
+    async def _label_payload(self, full_name: str, labels: list[str]) -> list:
+        """Forgejo erwartet Label-IDs statt Namen."""
+        # shortcut: nur Repo-Labels, keine Organisations-Labels; bei Bedarf /orgs/{org}/labels ergänzen
+        async with self._client() as c:
+            existing = await self._paginate(c, f"{self._repo_path(full_name)}/labels", {"limit": PAGE},
+                                            repo=full_name)
+        ids = {lbl["name"].lower(): lbl["id"] for lbl in existing}
+        if missing := [x for x in labels if x.lower() not in ids]:
+            raise RepoHostError(f"Forgejo ({self.name}): Label(s) {', '.join(f'„{x}“' for x in missing)} gibt es "
+                                f"in „{full_name}“ nicht. Vorhanden: {', '.join(lbl['name'] for lbl in existing) or 'keine'}.",
+                                409)
+        return [ids[x.lower()] for x in labels]
 
     def _ref_path(self, ref: str) -> str:
         return quote(ref, safe="")  # Forgejo-Router: "/" im Branchnamen nur kodiert als %2F

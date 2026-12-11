@@ -4,7 +4,7 @@ Job index_source(source_id, full=False). Gleiche Job-ID je Quelle → höchstens
 läuft gerade ein Lauf (z. B. per CLI), wird der Job verschoben (Retry).
 Job sync_project(project_id) (Phase 5) analog mit Job-ID je Projekt; Cron sync_all_projects alle 6 h.
 Phase 6 (ADR-0008): Cron workflow_tick jede Minute reiht fällige Workflows ein; Job run_workflow(workflow_id, run_id)
-mit Job-ID je Workflow (kein doppelter Lauf).
+mit Job-ID je Workflow (kein doppelter Lauf). Danach Job deliver_notifications(ids): E-Mail/Nextcloud (ADR-0010).
 """
 import logging
 import uuid
@@ -17,7 +17,7 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.models import Project
-from app.services import automation
+from app.services import automation, notification_channels
 from app.services.knowledge.indexer import SourceBusy
 from app.services.knowledge.indexer import index_source as run_index
 from app.services.projects import sync as project_sync
@@ -104,7 +104,18 @@ async def enqueue_workflow(workflow_id: uuid.UUID, run_id: uuid.UUID) -> bool:
 
 async def run_workflow(ctx: dict, workflow_id: str, run_id: str) -> dict:
     async with SessionLocal() as session:
-        return await automation.execute_run(session, uuid.UUID(run_id))
+        result = await automation.execute_run(session, uuid.UUID(run_id))
+    if result.get("notification_ids"):  # Zustellung per E-Mail/Nextcloud als eigener Job (ADR-0010)
+        try:
+            await ctx["redis"].enqueue_job("deliver_notifications", result["notification_ids"])
+        except Exception:
+            log.exception("Zustellung konnte nicht eingereiht werden")
+    return result
+
+
+async def deliver_notifications(ctx: dict, notification_ids: list[str]) -> dict:
+    async with SessionLocal() as session:
+        return await notification_channels.deliver(session, [uuid.UUID(i) for i in notification_ids])
 
 
 async def workflow_tick(ctx: dict) -> dict:
@@ -119,7 +130,7 @@ async def workflow_tick(ctx: dict) -> dict:
 
 
 class WorkerSettings:
-    functions: ClassVar = [index_source, sync_project, run_workflow]
+    functions: ClassVar = [index_source, sync_project, run_workflow, deliver_notifications]
     cron_jobs: ClassVar = [
         cron(sync_all_projects, hour={0, 6, 12, 18}, minute=0, run_at_startup=False),
         cron(workflow_tick, second=0, run_at_startup=False),  # jede Minute

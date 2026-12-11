@@ -2,6 +2,7 @@
 import { reactive, ref, watch } from 'vue'
 import ConnectionCard from '../components/ConnectionCard.vue'
 import ConnectionDialog from '../components/ConnectionDialog.vue'
+import NotificationChannels from '../components/NotificationChannels.vue'
 import VoiceSettings from '../components/VoiceSettings.vue'
 import {
   api,
@@ -210,6 +211,13 @@ function update(patch: ConnectionPatch) {
           </select>
         </li>
       </ul>
+    </section>
+
+    <section aria-labelledby="notifications-title">
+      <div class="memory-head">
+        <h3 id="notifications-title">Benachrichtigungen</h3>
+      </div>
+      <NotificationChannels />
     </section>
 
     <section aria-labelledby="voice-title">

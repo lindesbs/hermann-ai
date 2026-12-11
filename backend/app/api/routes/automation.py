@@ -75,6 +75,7 @@ class NotificationOut(BaseModel):
     workflow_id: uuid.UUID | None
     approval_id: uuid.UUID | None
     read_at: datetime | None
+    delivery_error: str | None = None  # ADR-0010
 
 
 class ToolPermissionOut(BaseModel):
