@@ -11,12 +11,16 @@ x-backend: &backend
     HERMANN_DATABASE_URL: postgresql+asyncpg://hermann:${POSTGRES_PASSWORD:-hermann}@postgres:5432/hermann
     HERMANN_REDIS_URL: redis://redis:6379
     HERMANN_OLLAMA_URL: ${HERMANN_OLLAMA_URL:-http://host.docker.internal:11434}
-    # optional: Sprachdienst hermann-speech auf dem Host (GPU); leer = Sprache im Container auf der CPU
+    # optional: Sprachdienst hermann-speech auf dem Host; leer = Sprache im Container auf der CPU
+    # (Parakeet ist dort schnell genug, ADR-0013 – der Host-Dienst ist nur noch für Whisper/GPU nötig)
     HERMANN_SPEECH_URL: ${HERMANN_SPEECH_URL:-}
     HERMANN_SPEECH_TOKEN: ${HERMANN_SPEECH_TOKEN:-}
+    # MCP-Werkzeuge externer Server: Zeitlimit (Sekunden) und maximale Antwortlänge (Zeichen)
+    HERMANN_MCP_TIMEOUT: ${HERMANN_MCP_TIMEOUT:-30}
+    HERMANN_MCP_MAX_OUTPUT: ${HERMANN_MCP_MAX_OUTPUT:-20000}
   extra_hosts: ["host.docker.internal:host-gateway"]
   volumes:
-    - hermann-data:/data  # secret.key (Zugangsdaten-Schlüssel!), Spiegel-Repos, Whisper-Modell
+    - hermann-data:/data  # secret.key (Zugangsdaten-Schlüssel!), Spiegel-Repos, Sprachmodelle (HF-Cache)
     - ${HERMANN_FILES_DIR:-./dateien}:/dateien:ro  # lokale Projekte/Dokumente, im Container unter /dateien
   depends_on:
     postgres: { condition: service_healthy }

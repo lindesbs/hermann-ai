@@ -11,6 +11,7 @@ from huggingface_hub import try_to_load_from_cache
 
 from app.api.routes import speech
 from app.core.config import settings
+from app.speech import cleanup
 
 SENTENCE = "Was steht morgen in meinem Kalender?"
 
@@ -23,6 +24,10 @@ whisper_cached = any(
     for org in ["Systran", "mobiuslabsgmbh"]
 )
 needs_whisper = pytest.mark.skipif(not whisper_cached, reason="Whisper-Modell nicht im HF-Cache")
+parakeet_cached = isinstance(
+    try_to_load_from_cache("istupakov/parakeet-tdt-0.6b-v3-onnx", "encoder-model.int8.onnx"), str
+)
+needs_parakeet = pytest.mark.skipif(not parakeet_cached, reason="Parakeet-Modell nicht im HF-Cache")
 
 
 @pytest.fixture(scope="module")
@@ -64,7 +69,16 @@ def test_transcribe_empty():
     assert r.json()["text"] == ""
 
 
-@needs_whisper
+@pytest.fixture(autouse=True)
+def no_cleanup_llm(monkeypatch):
+    """Hier wird nur STT geprüft; die Nachbearbeitung testet test_speech_cleanup.py."""
+
+    async def raw(text, mode):
+        return {"text": text, "raw": text, "mode": mode, "timings": {"llm_ms": 0}}
+
+    monkeypatch.setattr(cleanup, "process", raw)
+
+
 def test_transcribe_garbage():
     r = client.post("/api/v1/speech/transcribe", files={"file": ("a.webm", b"kein audio", "audio/webm")})
     assert r.status_code == 422
@@ -83,9 +97,12 @@ def to_webm(wav: bytes) -> bytes:
     return out.getvalue()
 
 
-@needs_whisper
+@pytest.mark.parametrize(
+    "engine", [pytest.param("parakeet", marks=needs_parakeet), pytest.param("whisper", marks=needs_whisper)]
+)
 @pytest.mark.parametrize("fmt", ["wav", "webm"])
-def test_roundtrip(wav_bytes, fmt):
+def test_roundtrip(wav_bytes, fmt, engine, monkeypatch):
+    monkeypatch.setattr(settings, "stt_engine", engine)
     data = wav_bytes if fmt == "wav" else to_webm(wav_bytes)
     r = client.post(
         "/api/v1/speech/transcribe", files={"file": (f"a.{fmt}", data, f"audio/{fmt}")}, data={"language": "de"}

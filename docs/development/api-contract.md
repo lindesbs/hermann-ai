@@ -40,6 +40,9 @@ Antwort: `text/event-stream`. Jedes Event: `event: <typ>\ndata: <json>\n\n`
 ## Sprache (Phase 2)
 - `POST /speech/transcribe` – `multipart/form-data`, Feld `file` (webm/opus aus MediaRecorder, wav, mp3, ogg).
   Optional Feld `language` (default `de`). → `{"text": "...", "language": "de", "duration": 3.2}`. Leere Aufnahme → `{"text": ""}`.
+  Seit ADR-0013 zusätzlich Feld `mode` (`clean` Standard, `raw`, `structured`, `email`) und in der Antwort
+  `raw` (Rohtranskript), `mode`, `timings` (`asr_ms`, `llm_ms`, `total_ms`), bei LLM-Fehler `warning` (`text` = Rohtext).
+- `POST /speech/process` – `{"raw": "...", "mode": "clean"}` → gleiche Felder ohne `language`/`duration`.
 - `POST /speech/synthesize` – `{"text": "...", "voice": "optional"}` → `audio/wav` (Bytes). Leerer Text → 422.
 - `GET /speech/voices` → `[{"id": "de_DE-thorsten-medium", "default": true}, ...]`
 

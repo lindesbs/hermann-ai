@@ -1,4 +1,7 @@
-"""Speech-to-Text mit faster-whisper (ADR-0002). Modell wird beim ersten Aufruf geladen."""
+"""Speech-to-Text: Parakeet TDT über onnx-asr (Standard, ADR-0013) oder faster-whisper (ADR-0002).
+
+Modelle werden beim ersten Aufruf geladen (HF-Cache) und bleiben im Speicher. Auswahl: HERMANN_STT_ENGINE.
+"""
 
 import ctypes
 import io
@@ -7,13 +10,20 @@ import sys
 import threading
 from pathlib import Path
 
+import av
+import numpy as np
+
 from app.core.config import settings
 
 log = logging.getLogger(__name__)
 
 _model = None
+_parakeet = None
+_vad = None
 _load_lock = threading.Lock()
 _gpu_lock = threading.Lock()  # eine Transkription gleichzeitig – GPU wird mit Ollama geteilt
+SAMPLE_RATE = 16_000
+VAD_FROM_S = 180  # länger: Silero-VAD-Abschnitte (ab ~9 min scheitert ein Durchlauf, Laufzeit wächst quadratisch)
 
 
 def _preload_cuda_libs() -> None:
@@ -42,10 +52,54 @@ def get_model():
     return _model
 
 
+def get_parakeet():
+    global _parakeet, _vad
+    with _load_lock:
+        if _parakeet is None:
+            import onnx_asr
+
+            # CPU (INT8): gemessen so schnell wie CUDA, lässt den VRAM für Ollama frei (ADR-0013)
+            _parakeet = onnx_asr.load_model(
+                settings.parakeet_model, quantization="int8", providers=["CPUExecutionProvider"]
+            )
+            _vad = onnx_asr.load_vad("silero", providers=["CPUExecutionProvider"])
+    return _parakeet, _vad
+
+
+def decode(audio_bytes: bytes) -> np.ndarray:
+    """Beliebiges Audio (PyAV) → 16 kHz mono float32. Nicht lesbar → av.error.FFmpegError."""
+    with av.open(io.BytesIO(audio_bytes)) as container:
+        resampler = av.AudioResampler(format="flt", layout="mono", rate=SAMPLE_RATE)
+        frames = [f for frame in container.decode(audio=0) for f in resampler.resample(frame)]
+        frames += resampler.resample(None)
+    if not frames:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate([f.to_ndarray().reshape(-1) for f in frames]).astype(np.float32)
+
+
+def _transcribe_parakeet(audio_bytes: bytes, language: str) -> dict:
+    audio = decode(audio_bytes)
+    duration = len(audio) / SAMPLE_RATE
+    if duration < 0.1:
+        return {"text": "", "language": language, "duration": round(duration, 2)}
+    model, vad = get_parakeet()
+    with _gpu_lock:
+        if duration > VAD_FROM_S:
+            text = " ".join(s.text.strip() for s in model.with_vad(vad).recognize(audio, sample_rate=SAMPLE_RATE))
+        else:
+            text = model.recognize(audio, sample_rate=SAMPLE_RATE)
+    # Parakeet v3 erkennt die Sprache selbst; `language` wird nur durchgereicht
+    return {"text": text.strip(), "language": language, "duration": round(duration, 2)}
+
+
 def transcribe(
     audio_bytes: bytes, language: str = "de", hotwords: str | None = None, initial_prompt: str | None = None
 ) -> dict:
-    """Audio (webm/opus, wav, ogg, mp3 – Dekodierung via PyAV) → {"text", "language", "duration"}."""
+    """Audio (webm/opus, wav, ogg, mp3 – Dekodierung via PyAV) → {"text", "language", "duration"}.
+
+    hotwords/initial_prompt wirken nur bei Whisper."""
+    if settings.stt_engine != "whisper":
+        return _transcribe_parakeet(audio_bytes, language)
     model = get_model()
     with _gpu_lock:
         segments, info = model.transcribe(

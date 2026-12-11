@@ -1,9 +1,11 @@
 import { ref, watch } from 'vue'
-import { api, type Voice } from '../services/api'
+import { api, type SpeechMode, type Voice } from '../services/api'
 import { stripMarkdown } from '../services/markdown'
 
 const TTS_KEY = 'hermann.tts'
 const VOICE_KEY = 'hermann.voice'
+const MODE_KEY = 'hermann.speechMode'
+const MODES: SpeechMode[] = ['clean', 'raw', 'structured', 'email']
 const MIME = 'audio/webm;codecs=opus'
 
 // Module-level state: one microphone and one speaker for the whole app.
@@ -14,10 +16,14 @@ const error = ref('')
 const ttsEnabled = ref(localStorage.getItem(TTS_KEY) !== 'false')
 const voice = ref(localStorage.getItem(VOICE_KEY) ?? '')
 const voices = ref<Voice[]>([])
+const storedMode = localStorage.getItem(MODE_KEY) as SpeechMode | null
+const speechMode = ref<SpeechMode>(storedMode && MODES.includes(storedMode) ? storedMode : 'clean')
+const lastRaw = ref('') // raw transcript of the last dictation, only if the cleanup changed it
 const supported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
 
 watch(ttsEnabled, (v) => localStorage.setItem(TTS_KEY, String(v)))
 watch(voice, (v) => (v ? localStorage.setItem(VOICE_KEY, v) : localStorage.removeItem(VOICE_KEY)))
+watch(speechMode, (v) => localStorage.setItem(MODE_KEY, v))
 
 let recorder: MediaRecorder | null = null
 let chunks: Blob[] = []
@@ -40,6 +46,7 @@ async function start(): Promise<void> {
   stopPlayback()
   if (recording.value || starting || transcribing.value) return
   error.value = ''
+  lastRaw.value = ''
   if (!supported) {
     error.value = 'Spracheingabe wird von diesem Browser nicht unterstützt.'
     return
@@ -81,8 +88,10 @@ async function stop(): Promise<string> {
   if (blob.size === 0) return ''
   transcribing.value = true
   try {
-    const { text } = await api.transcribe(blob)
+    const { text, raw, warning } = await api.transcribe(blob, speechMode.value)
     if (!text.trim()) error.value = 'Nichts verstanden – bitte noch einmal.'
+    else if (warning) error.value = warning
+    lastRaw.value = raw && raw.trim() !== text.trim() ? raw.trim() : ''
     return text.trim()
   } catch (e) {
     error.value = `Transkription fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`
@@ -146,6 +155,8 @@ export function useVoice() {
     ttsEnabled,
     voice,
     voices,
+    speechMode,
+    lastRaw,
     start,
     stop,
     speak,

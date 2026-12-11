@@ -66,10 +66,17 @@ export interface ApprovalResult {
   result?: string
 }
 
+/** Nachbearbeitung eines Diktats (ADR-0013). */
+export type SpeechMode = 'clean' | 'raw' | 'structured' | 'email'
+
 export interface Transcription {
   text: string
+  raw?: string
+  mode?: SpeechMode
   language?: string
   duration?: number
+  warning?: string
+  timings?: Record<string, number>
 }
 
 export interface Voice {
@@ -251,6 +258,52 @@ export interface ConnectionPatch {
   username?: string
   secret?: string
 }
+
+// ---- MCP-Server (ADR-0012, docs/development/mcp.md) ----
+export type McpTransport = 'stdio' | 'http'
+
+export interface McpTool {
+  /** name at the MCP server */
+  name: string
+  /** gateway name mcp_<server>_<tool> */
+  tool_name: string
+  description: string
+  /** runs without approval (allowlist) */
+  auto: boolean
+}
+
+/** Never contains env values or the token, only env_keys/has_token. */
+export interface McpServerInfo {
+  name: string
+  transport: McpTransport | string
+  command: string | null
+  args: string[]
+  url: string | null
+  env_keys: string[]
+  has_token: boolean
+  enabled: boolean
+  auto_tools: string[]
+  tools: McpTool[]
+  tool_count: number
+  status: ConnectionStatus | string
+  last_error: string | null
+  last_check_at: string | null
+}
+
+export interface McpServerInput {
+  name: string
+  transport: McpTransport
+  command?: string
+  args?: string[]
+  env?: Record<string, string>
+  url?: string
+  token?: string
+  enabled?: boolean
+  auto_tools?: string[]
+}
+
+/** Only changed fields; env replaces all variables, token "" removes it. */
+export type McpServerPatch = Partial<Omit<McpServerInput, 'name' | 'transport'>>
 
 export interface RepoInfo {
   full_name: string
@@ -581,11 +634,12 @@ export const api = {
   approve: (id: string) => json<ApprovalResult>(`/approvals/${encodeURIComponent(id)}/approve`, post()),
   reject: (id: string) => json<ApprovalResult>(`/approvals/${encodeURIComponent(id)}/reject`, post()),
 
-  transcribe: (audio: Blob, language = 'de') => {
+  transcribe: (audio: Blob, mode: SpeechMode = 'clean', language = 'de') => {
     const form = new FormData()
     const ext = audio.type.includes('ogg') ? 'ogg' : audio.type.includes('wav') ? 'wav' : 'webm'
     form.append('file', audio, `aufnahme.${ext}`)
     form.append('language', language)
+    form.append('mode', mode)
     return json<Transcription>('/speech/transcribe', { method: 'POST', body: form })
   },
   synthesize: async (text: string, voice?: string, signal?: AbortSignal): Promise<Blob> =>
@@ -633,6 +687,14 @@ export const api = {
   testConnection: (name: string) => json<ConnectionInfo>(`/connections/${encodeURIComponent(name)}/test`, post()),
   deleteConnection: async (name: string): Promise<void> => {
     await call(`/connections/${encodeURIComponent(name)}`, { method: 'DELETE' })
+  },
+  listMcpServers: () => json<McpServerInfo[]>('/mcp-servers'),
+  createMcpServer: (input: McpServerInput) => json<McpServerInfo>('/mcp-servers', post(input)),
+  updateMcpServer: (name: string, patch: McpServerPatch) =>
+    json<McpServerInfo>(`/mcp-servers/${encodeURIComponent(name)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  testMcpServer: (name: string) => json<McpServerInfo>(`/mcp-servers/${encodeURIComponent(name)}/test`, post()),
+  deleteMcpServer: async (name: string): Promise<void> => {
+    await call(`/mcp-servers/${encodeURIComponent(name)}`, { method: 'DELETE' })
   },
   listRepos: (connection: string) => json<RepoInfo[]>(`/connections/${encodeURIComponent(connection)}/repos`),
   listProjects: () => json<ProjectListItem[]>('/projects'),

@@ -153,6 +153,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 0.75rem 0; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgb(198 40 40 / 0.25); } }
 .rec-indicator { margin: -0.5rem 1rem 0.5rem; color: var(--danger); font-size: 0.85em; }
 .rec-indicator .dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--danger); animation: blink 1s steps(2) infinite; }
+.raw-transcript { margin: -0.5rem 1rem 0.5rem; font-size: 0.85em; color: var(--muted); }
 
 /* Main navigation */
 .topbar { gap: 1rem; }

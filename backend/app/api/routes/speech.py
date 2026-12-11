@@ -1,5 +1,7 @@
 import asyncio
 import logging
+import time
+from typing import Annotated, Literal
 
 import av
 import httpx
@@ -7,7 +9,7 @@ from fastapi import APIRouter, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
-from app.speech import stt, tts
+from app.speech import cleanup, stt, tts
 
 log = logging.getLogger(__name__)
 
@@ -15,11 +17,17 @@ router = APIRouter(prefix="/speech", tags=["speech"])
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 TOKEN_HEADER = "X-Hermann-Speech-Token"
+Mode = Literal["clean", "raw", "structured", "email"]  # = cleanup.MODES
 
 
 class SynthesizeRequest(BaseModel):
     text: str = Field(min_length=1)
     voice: str | None = None
+
+
+class ProcessRequest(BaseModel):
+    raw: str
+    mode: Mode = "clean"
 
 
 def _client() -> httpx.AsyncClient:
@@ -49,20 +57,44 @@ async def _forward(method: str, path: str, **kwargs) -> httpx.Response:
     return r
 
 
+def _ms(t: float) -> int:
+    return round((time.perf_counter() - t) * 1000)
+
+
 @router.post("/transcribe")
-async def transcribe(file: UploadFile, language: str = Form("de")) -> dict:
+async def transcribe(file: UploadFile, language: str = Form("de"), mode: Annotated[Mode, Form()] = "clean") -> dict:
+    """Audio → Rohtranskript (STT) → Nachbearbeitung (Ollama, ADR-0013).
+
+    Mit HERMANN_SPEECH_URL macht hermann-speech nur die Spracherkennung (mode=raw), die Nachbearbeitung
+    läuft immer hier."""
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "Datei zu groß (max. 25 MB)")
+    t0 = time.perf_counter()
     if not data:
-        return {"text": "", "language": language, "duration": 0.0}
-    if settings.speech_url:
+        asr = {"text": "", "language": language, "duration": 0.0}
+    elif settings.speech_url:
         files = {"file": (file.filename or "audio", data, file.content_type or "application/octet-stream")}
-        return (await _forward("POST", "/speech/transcribe", files=files, data={"language": language})).json()
-    try:
-        return await asyncio.to_thread(stt.transcribe, data, language)
-    except av.error.FFmpegError as e:
-        raise HTTPException(422, f"Audio nicht lesbar: {e}") from e
+        r = await _forward("POST", "/speech/transcribe", files=files, data={"language": language, "mode": "raw"})
+        asr = r.json()
+    else:
+        try:
+            asr = await asyncio.to_thread(stt.transcribe, data, language)
+        except av.error.FFmpegError as e:
+            raise HTTPException(422, f"Audio nicht lesbar: {e}") from e
+    asr_ms = _ms(t0)
+    result = await cleanup.process(asr["text"], mode)
+    result["timings"] |= {"asr_ms": asr_ms, "total_ms": _ms(t0)}
+    return {"language": asr["language"], "duration": asr["duration"], **result}
+
+
+@router.post("/process")
+async def process(req: ProcessRequest) -> dict:
+    """Vorhandenes Rohtranskript mit einem anderen Modus neu nachbearbeiten (ohne neue Aufnahme)."""
+    t0 = time.perf_counter()
+    result = await cleanup.process(req.raw, req.mode)
+    result["timings"] |= {"asr_ms": 0, "total_ms": _ms(t0)}
+    return result
 
 
 @router.post("/synthesize")

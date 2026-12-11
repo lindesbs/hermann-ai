@@ -5,6 +5,7 @@
   Ausgeführt werden sie erst über execute_approval() (POST /approvals/{id}/approve).
   Ausnahme (Phase 6, ADR-0008): Aufrufe eines Workflows (actor „automation:…“, ohne Gespräch) führen das Tool
   direkt aus, wenn es in tool_permissions auf „auto“ steht. Für den Chat gilt das nie.
+- Werkzeuge externer MCP-Server (mcp_<server>_<tool>, ADR-0012) laufen ebenfalls hier durch (get_spec).
 - Jede Ausführung landet im AuditLog.
 - Tools können zusätzliche SSE-Events melden (ToolContext.events, z. B. memory_saved); der Chat sendet sie weiter.
 """
@@ -44,6 +45,7 @@ class ToolSpec:
     requires_approval: bool = False
     # lesbarer Satz für die Freigabe; als async-Funktion (args, ctx) darf sie Daten nachschlagen
     summarize: Callable[[Any], str] | Callable[[Any, "ToolContext"], Awaitable[str]] | None = None
+    json_schema: dict[str, Any] | None = None  # statt args_model.model_json_schema() (MCP-Tools, ADR-0012)
 
 
 @dataclass
@@ -216,6 +218,18 @@ async def _run(session: AsyncSession, spec: ToolSpec, args: BaseModel, ctx: Tool
     return status, result
 
 
+async def get_spec(session: AsyncSession, name: str) -> ToolSpec:
+    """Eingebautes Tool oder Werkzeug eines MCP-Servers (mcp_…). Wirft KeyError."""
+    if name in TOOLS:
+        return TOOLS[name]
+    if name.startswith("mcp_"):
+        from app.tools.mcp import mcp_specs
+
+        if spec := (await mcp_specs(session, only_ok=False)).get(name):
+            return spec
+    raise KeyError(name)
+
+
 AUTOMATION_ACTOR = "automation:"
 
 
@@ -240,7 +254,7 @@ async def call_tool(
 
     sources: Liste der Fundstellen dieser Antwort (wird vom Tool erweitert, für fortlaufende Nummern).
     """
-    spec = TOOLS[name]
+    spec = await get_spec(session, name)
     args = spec.args_model.model_validate(raw_args)
     if not spec.requires_approval or await _auto_allowed(session, name, actor, conversation_id):
         ctx = ToolContext(session, actor, conversation_id, message_id, sources=sources if sources is not None else [])
@@ -273,9 +287,15 @@ async def call_tool(
 
 async def execute_approval(session: AsyncSession, approval: Approval, actor: str) -> None:
     """Führt ein freigegebenes Tool aus; setzt status executed|failed und result. Commit macht der Aufrufer."""
-    spec = TOOLS[approval.tool]
     approval.status = "approved"
     approval.decided_at = datetime.now(UTC)
+    try:
+        spec = await get_spec(session, approval.tool)
+    except KeyError:  # z. B. MCP-Server inzwischen gelöscht
+        approval.status, approval.result = "failed", f"Fehler: Werkzeug „{approval.tool}“ gibt es nicht mehr."
+        _audit(session, actor=actor, action="approval.approve", tool=approval.tool, args=approval.args,
+               status="failed", result=approval.result, conversation_id=approval.conversation_id)
+        return
     _audit(
         session, actor=actor, action="approval.approve", tool=approval.tool, args=approval.args,
         status="approved", conversation_id=approval.conversation_id,

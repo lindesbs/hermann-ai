@@ -29,15 +29,23 @@ async def require_token(
     unauthorized = HTTPException(401, "Ungültiges oder fehlendes Token", headers={"WWW-Authenticate": "Bearer"})
     if credentials is None:
         raise unauthorized
-    token_hash = hash_token(credentials.credentials)
+    name = await check_token(session, credentials.credentials)
+    if name is None:
+        raise unauthorized
+    request.state.token_name = name
+
+
+async def check_token(session: AsyncSession, plain: str) -> str | None:
+    """Name des gültigen, nicht widerrufenen Tokens oder None; vermerkt last_used_at (auch für /mcp)."""
+    token_hash = hash_token(plain)
     token = await session.scalar(
         select(ApiToken).where(ApiToken.token_hash == token_hash, ApiToken.revoked_at.is_(None))
     )
     if token is None or not hmac.compare_digest(token.token_hash, token_hash):
-        raise unauthorized
+        return None
     token.last_used_at = datetime.now(UTC)
     await session.commit()
-    request.state.token_name = token.name
+    return token.name
 
 
 def actor(request: Request) -> str:

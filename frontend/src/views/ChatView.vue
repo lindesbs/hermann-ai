@@ -16,7 +16,7 @@ const router = useRouter()
 const chat = useChat()
 const { conversations, currentId, items, streaming, error, mode } = chat
 const voice = useVoice()
-const { recording, transcribing, speaking } = voice
+const { recording, transcribing, speaking, lastRaw } = voice
 
 const input = ref('')
 const inputEl = ref<HTMLTextAreaElement>()
@@ -186,6 +186,10 @@ function newChat() {
         <button v-if="streaming" type="button" class="stop" @click="chat.stop">■ Stopp</button>
         <button v-else type="submit" class="primary" :disabled="!input.trim()">Senden</button>
       </form>
+      <details v-if="lastRaw" class="raw-transcript">
+        <summary>Rohtranskript anzeigen</summary>
+        {{ lastRaw }}
+      </details>
       <p v-if="recording" class="rec-indicator" role="status"><span class="dot" aria-hidden="true" /> Aufnahme läuft</p>
     </main>
   </div>

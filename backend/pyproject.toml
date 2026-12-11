@@ -31,12 +31,15 @@ dependencies = [
     "openpyxl>=3.1.5",
     "arq>=0.28.0",
     "croniter>=7.0.0",
+    "mcp>=2.3",
+    "onnx-asr[hub]>=0.13",
 ]
 
 [project.scripts]
 hermann = "app.cli:app"
 hermann-worker = "app.worker:main"
 hermann-speech = "app.speech_service:main"
+hermann-mcp = "app.mcp_server:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8"]

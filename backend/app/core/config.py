@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     embedding_model: str = "qwen3-embedding:0.6b"
     whisper_model: str = "large-v3-turbo"
     whisper_device: str = "cuda"
+    # Spracheingabe (ADR-0013): Parakeet über onnx-asr (Standard) oder faster-whisper; Nachbearbeitung per Ollama
+    stt_engine: str = "parakeet"  # parakeet | whisper
+    parakeet_model: str = "nemo-parakeet-tdt-0.6b-v3"
+    speech_cleanup_model: str | None = None  # leer → chat_model (gemessen besser und ohne Extra-VRAM)
     piper_voice: str = "de_DE-thorsten-medium"
 
     # Sprachdienst auf dem Host (ADR-0009): gesetzt → Backend leitet /speech/* weiter, sonst In-Process
@@ -28,6 +32,10 @@ class Settings(BaseSettings):
     speech_token: str | None = None  # gemeinsames Geheimnis, Header X-Hermann-Speech-Token
     speech_host: str = "127.0.0.1"  # nur hermann-speech
     speech_port: int = 8001
+
+    # MCP-Client (ADR-0012): Zeitlimit je Verbindung/Aufruf, maximale Länge eines Werkzeug-Ergebnisses
+    mcp_timeout: float = 30.0
+    mcp_max_output: int = 20_000
 
 
 settings = Settings()

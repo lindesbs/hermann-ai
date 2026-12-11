@@ -14,6 +14,7 @@ schreibende Aktionen brauchen eine ausdrückliche Freigabe und landen im Audit-L
 |---|---|
 | Chat (Streaming, Modi „think“/„fast“), Freigaben, Audit-Log | fertig |
 | Sprache: Whisper (STT), Piper (TTS), Push-to-Talk | fertig |
+| Spracheingabe mit Parakeet (schnell auf CPU) und Nachbearbeitung per LLM (Bereinigt/Roh/Stichpunkte/E-Mail) | fertig |
 | Gedächtnis: Erinnerungen nach Kategorien, automatisch aus Gesprächen | fertig |
 | Nextcloud: Termine, Aufgaben, Kontakte, Dateien (CalDAV/CardDAV/WebDAV) | fertig |
 | Wissen: Ordner indexieren (PDF, DOCX, ODT, XLSX, Markdown, Text), Antworten mit Quellen | fertig |
@@ -23,20 +24,21 @@ schreibende Aktionen brauchen eine ausdrückliche Freigabe und landen im Audit-L
 | Benachrichtigungen zusätzlich per E-Mail (SMTP) oder Nextcloud (Talk/Benachrichtigung) | fertig |
 | Betrieb in Docker/Podman (Images auf GHCR), Sprachdienst optional auf dem Host (GPU) | fertig |
 | Verbindungen (Nextcloud, GitHub, Forgejo) in der Weboberfläche verwalten | fertig |
+| MCP: externe MCP-Server als Werkzeuge (mit Freigabe), Hermann selbst als MCP-Server (`hermann-mcp`, `/mcp`) | fertig |
 
 ## Technik
 
 - **Backend:** Python 3.12, FastAPI, Pydantic AI, SQLAlchemy/Alembic, PostgreSQL + pgvector, Redis + arq
 - **Frontend:** Vue 3, TypeScript, Vite
-- **Modelle (Ollama):** `gemma4:e4b` (Chat), `qwen3-embedding:0.6b` (Embeddings); faster-whisper `large-v3-turbo`, Piper `de_DE-thorsten-medium`
+- **Modelle (Ollama):** `gemma4:e4b` (Chat), `qwen3-embedding:0.6b` (Embeddings); Parakeet TDT 0.6B v3 (STT, onnx-asr; alternativ faster-whisper `large-v3-turbo`), Piper `de_DE-thorsten-medium`
 - **Zugriff:** nur `127.0.0.1`, Bearer-Token (nur per CLI erzeugbar); Zugangsdaten externer Dienste verschlüsselt
 
 ## Betrieb mit Docker/Podman
 
 Images: `ghcr.io/lindesbs/hermann-backend`, `ghcr.io/lindesbs/hermann-frontend` (Tags `latest` = main, `0.5.0`, …).
 Ollama läuft auf dem Host und muss für Container erreichbar sein (`OLLAMA_HOST=0.0.0.0`, Port 11434 per Firewall
-nach außen sperren). Spracherkennung läuft im Container auf der CPU (langsam) – außer der Sprachdienst
-`hermann-speech` läuft auf dem Host mit GPU:
+nach außen sperren). Spracherkennung läuft im Container auf der CPU – mit Parakeet schnell genug (ADR-0013). Der Sprachdienst
+`hermann-speech` auf dem Host ist nur noch für Whisper mit GPU nötig:
 
 ```bash
 cd backend && uv sync

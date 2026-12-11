@@ -25,12 +25,14 @@ from pydantic_ai import (
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
 from pydantic_ai.models.ollama import OllamaModel
 from pydantic_ai.providers.ollama import OllamaProvider
+from pydantic_ai.toolsets import FunctionToolset
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models import Approval, Memory, Message
 from app.services import memory as memory_service
 from app.tools import TOOLS, WEEKDAYS, ToolSpec, call_tool
+from app.tools.mcp import mcp_specs
 
 Mode = Literal["think", "fast"]
 REASONING_EFFORT: dict[str, str] = {"think": "medium", "fast": "none"}
@@ -147,9 +149,8 @@ def _make_tool(spec: ToolSpec) -> Tool[ChatDeps]:
         return outcome.result
 
     # sequential: alle Tools teilen sich eine DB-Session
-    return Tool.from_schema(
-        run, spec.name, spec.description, spec.args_model.model_json_schema(), takes_ctx=True, sequential=True
-    )
+    schema = spec.json_schema or spec.args_model.model_json_schema()
+    return Tool.from_schema(run, spec.name, spec.description, schema, takes_ctx=True, sequential=True)
 
 
 def _model() -> OllamaModel:
@@ -187,8 +188,10 @@ async def stream_reply(
     """Liefert SSE-Events (typ, daten): token, tool_call, approval_required, memory_saved, sources."""
     deps.memories = await memory_service.relevant(deps.session, prompt)
     model_settings = {"openai_reasoning_effort": REASONING_EFFORT[mode]}
+    mcp = await mcp_specs(deps.session)  # Werkzeuge externer MCP-Server, laufen über call_tool (ADR-0012)
+    toolsets = [FunctionToolset([_make_tool(s) for s in mcp.values()])] if mcp else None
     async with agent.run_stream_events(
-        prompt, message_history=history, deps=deps, model_settings=model_settings
+        prompt, message_history=history, deps=deps, model_settings=model_settings, toolsets=toolsets
     ) as events:
         async for event in events:
             if isinstance(event, PartStartEvent) and isinstance(event.part, TextPart) and event.part.content:
@@ -197,7 +200,7 @@ async def stream_reply(
                 if event.delta.content_delta:
                     yield "token", {"text": event.delta.content_delta}
             elif isinstance(event, FunctionToolCallEvent):
-                spec = TOOLS.get(event.part.tool_name)
+                spec = TOOLS.get(event.part.tool_name) or mcp.get(event.part.tool_name)
                 if spec and not spec.requires_approval:
                     yield "tool_call", {"name": spec.name, "args": event.part.args_as_dict()}
             elif isinstance(event, FunctionToolResultEvent):

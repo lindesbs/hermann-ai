@@ -314,3 +314,24 @@ class ToolPermission(Base):
 
     tool: Mapped[str] = mapped_column(String(100), primary_key=True)
     mode: Mapped[str] = mapped_column(String(20))  # approval | auto
+
+
+class McpServer(Base):
+    """Externer MCP-Server (ADR-0012). env/Token Fernet-verschlüsselt; tools = zuletzt gefundene Werkzeuge."""
+
+    __tablename__ = "mcp_servers"
+
+    id: Mapped[uuid.UUID] = _id()
+    name: Mapped[str] = mapped_column(String(30), unique=True)  # Teil der Tool-Namen mcp_<name>_<tool>
+    transport: Mapped[str] = mapped_column(String(10))  # stdio | http
+    command: Mapped[str | None] = mapped_column(String(500))
+    args: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    url: Mapped[str | None] = mapped_column(String(500))
+    secret_encrypted: Mapped[str | None] = mapped_column(Text)  # JSON {"env": {...}, "token": "..."}
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    auto_tools: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")  # ohne Freigabe
+    tools: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
+    status: Mapped[str] = mapped_column(String(20), default="unknown", server_default="unknown")  # unknown|ok|error
+    last_error: Mapped[str | None] = mapped_column(Text)
+    last_check_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()

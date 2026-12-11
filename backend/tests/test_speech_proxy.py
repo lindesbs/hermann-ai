@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app import speech_service
 from app.api.routes import speech
 from app.core.config import settings
-from app.speech import stt, tts
+from app.speech import cleanup, stt, tts
 
 app = FastAPI()
 app.include_router(speech.router, prefix="/api/v1")
@@ -20,6 +20,12 @@ calls: list[tuple] = []
 def proxy(monkeypatch):
     """Backend im Weiterleitungsmodus; der Dienst läuft per ASGITransport mit gefälschten Modellen."""
     calls.clear()
+
+    async def fake_cleanup(raw, mode):
+        calls.append(("llm", raw, mode))
+        return {"text": raw if mode == "raw" else raw.capitalize(), "raw": raw, "mode": mode, "timings": {"llm_ms": 1}}
+
+    monkeypatch.setattr(cleanup, "process", fake_cleanup)
 
     def fake_transcribe(data, language):
         calls.append(("stt", data, language))
@@ -58,10 +64,15 @@ class _ServiceTransport(httpx.AsyncBaseTransport):
 
 
 def test_transcribe_forwarded():
-    r = client.post("/api/v1/speech/transcribe", files={"file": ("a.webm", b"audio", "audio/webm")}, data={"language": "en"})
+    r = client.post(
+        "/api/v1/speech/transcribe", files={"file": ("a.webm", b"audio", "audio/webm")}, data={"language": "en"}
+    )
     assert r.status_code == 200
-    assert r.json() == {"text": "hallo welt", "language": "en", "duration": 1.5}
-    assert calls == [("stt", b"audio", "en")]
+    body = r.json()
+    assert body.pop("timings").keys() == {"asr_ms", "llm_ms", "total_ms"}
+    assert body == {"text": "Hallo welt", "raw": "hallo welt", "mode": "clean", "language": "en", "duration": 1.5}
+    # hermann-speech macht nur ASR (mode=raw), die Nachbearbeitung läuft genau einmal im Backend
+    assert calls == [("stt", b"audio", "en"), ("llm", "hallo welt", "raw"), ("llm", "hallo welt", "clean")]
 
 
 def test_synthesize_forwarded():
@@ -82,7 +93,7 @@ def test_service_error_passed_through():
 def test_local_checks_before_forwarding():
     assert client.post("/api/v1/speech/synthesize", json={"text": "  "}).status_code == 422
     r = client.post("/api/v1/speech/transcribe", files={"file": ("a.webm", b"", "audio/webm")})
-    assert r.json()["text"] == "" and calls == []
+    assert r.json()["text"] == "" and not [c for c in calls if c[0] != "llm"]
 
 
 def test_wrong_token(monkeypatch):

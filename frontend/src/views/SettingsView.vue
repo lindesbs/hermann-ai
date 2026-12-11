@@ -2,6 +2,7 @@
 import { reactive, ref, watch } from 'vue'
 import ConnectionCard from '../components/ConnectionCard.vue'
 import ConnectionDialog from '../components/ConnectionDialog.vue'
+import McpServers from '../components/McpServers.vue'
 import NotificationChannels from '../components/NotificationChannels.vue'
 import VoiceSettings from '../components/VoiceSettings.vue'
 import {
@@ -211,6 +212,13 @@ function update(patch: ConnectionPatch) {
           </select>
         </li>
       </ul>
+    </section>
+
+    <section aria-labelledby="mcp-title">
+      <div class="memory-head">
+        <h3 id="mcp-title">MCP-Server</h3>
+      </div>
+      <McpServers />
     </section>
 
     <section aria-labelledby="notifications-title">
