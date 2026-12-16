@@ -36,8 +36,8 @@ schreibende Aktionen brauchen eine ausdrückliche Freigabe und landen im Audit-L
 ## Betrieb mit Docker/Podman
 
 Images: `ghcr.io/lindesbs/hermann-backend`, `ghcr.io/lindesbs/hermann-frontend` (Tag `latest` = main; Alpha, noch keine Versionen).
-Ollama läuft auf dem Host und muss für Container erreichbar sein (`OLLAMA_HOST=0.0.0.0`, Port 11434 per Firewall
-nach außen sperren). Spracherkennung läuft im Container auf der CPU – mit Parakeet schnell genug (ADR-0013). Der Sprachdienst
+Ollama läuft als Container mit GPU (CDI `nvidia.com/gpu=all`; bei Docker vorher `sudo nvidia-ctk cdi generate`).
+Spracherkennung läuft im Container auf der CPU – mit Parakeet schnell genug (ADR-0013). Der Sprachdienst
 `hermann-speech` auf dem Host ist nur noch für Whisper mit GPU nötig:
 
 ```bash
@@ -51,13 +51,16 @@ systemd-User-Unit und Podman-Hinweise: `docs/development/speech.md` (ADR-0009).
 ```bash
 cp .env.example .env            # Passwort, Port, Dateiordner anpassen
 docker compose up -d            # oder: podman compose up -d
+docker compose exec ollama ollama pull gemma4:e4b            # einmalig, entfällt mit HERMANN_OLLAMA_MODELS
+docker compose exec ollama ollama pull qwen3-embedding:0.6b
 docker compose exec backend hermann token create mein-pc
 ```
 
 Es gibt nur eine Compose-Datei (`docker-compose.yml`); ohne `--profile` startet sie nur den Betrieb.
 Von außen ist nichts erreichbar: einziger Port ist die Weboberfläche auf `127.0.0.1`, PostgreSQL und Redis
-hängen nur im internen Netz `intern` (kein Port, kein Internetzugang). Ollama auf dem Host lauscht dagegen für die
-Container auf allen Adressen – Port 11434 in der Firewall von außen sperren (z. B. `sudo ufw deny in on <lan-iface> to any port 11434`).
+hängen nur im internen Netz `intern` (kein Port, kein Internetzugang), Ollama hat ebenfalls keinen Port
+(Internet nur zum Laden der Modelle). Ein Ollama auf dem Host (für `./dev.sh`) sollte nur lokal lauschen:
+`OLLAMA_HOST=127.0.0.1:11434` in der systemd-Unit (`sudo systemctl edit ollama`). Beide gleichzeitig teilen sich den Grafikspeicher.
 
 Danach http://127.0.0.1:8080 öffnen, Token eingeben, unter **Einstellungen → Verbindungen** Nextcloud,
 GitHub oder Forgejo einrichten. Lokale Projekte/Dokumente aus `HERMANN_FILES_DIR` erscheinen im Container

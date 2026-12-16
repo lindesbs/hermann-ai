@@ -1,10 +1,10 @@
-# Hermann – einzige Compose-Datei. Ollama läuft auf dem Host (GPU), alles andere hier.
+# Hermann – einzige Compose-Datei. Ollama läuft als Container mit GPU (CDI: nvidia.com/gpu=all).
 # Betrieb: cp .env.example .env  &&  docker compose up -d     (oder podman compose)
 #          docker compose exec backend hermann token create mein-pc  →  http://127.0.0.1:8080
 # Entwicklung (./dev.sh):  docker compose --profile dev up -d postgres-dev redis-dev
 # Integrationstests:       docker compose --profile test up -d nextcloud-test forgejo-test
-# Von außen erreichbar ist nichts: nur Ports auf 127.0.0.1; Postgres/Redis im Betrieb nur im internen Netz
-# (ohne Port, ohne Internetzugang).
+# Von außen erreichbar ist nichts: einziger Port ist die Weboberfläche auf 127.0.0.1. Postgres/Redis hängen nur
+# im internen Netz (ohne Port, ohne Internetzugang), Ollama ohne Port (Internet nur zum Laden der Modelle).
 name: hermann
 
 x-backend: &backend
@@ -13,7 +13,7 @@ x-backend: &backend
   environment:
     HERMANN_DATABASE_URL: postgresql+asyncpg://hermann:${POSTGRES_PASSWORD:-hermann}@postgres:5432/hermann
     HERMANN_REDIS_URL: redis://redis:6379
-    HERMANN_OLLAMA_URL: ${HERMANN_OLLAMA_URL:-http://host.docker.internal:11434}
+    HERMANN_OLLAMA_URL: http://ollama:11434
     # optional: Sprachdienst hermann-speech auf dem Host; leer = Sprache im Container auf der CPU
     # (Parakeet ist dort schnell genug, ADR-0013 – der Host-Dienst ist nur noch für Whisper/GPU nötig)
     HERMANN_SPEECH_URL: ${HERMANN_SPEECH_URL:-}
@@ -29,6 +29,7 @@ x-backend: &backend
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_started }
+    ollama: { condition: service_started }
 
 services:
   backend:
@@ -41,6 +42,17 @@ services:
     restart: unless-stopped
     ports: ["127.0.0.1:${HERMANN_PORT:-8080}:80"]  # nur lokal erreichbar
     depends_on: [backend]
+  ollama:
+    image: docker.io/ollama/ollama:latest
+    restart: unless-stopped
+    devices: ["nvidia.com/gpu=all"]  # Docker: CDI aktivieren (nvidia-ctk cdi generate), Podman kann es direkt
+    environment:
+      OLLAMA_MODELS: /models
+      OLLAMA_CONTEXT_LENGTH: 32768
+    volumes:
+      # Standard: eigenes Volume. Vorhandene Host-Modelle weiterverwenden: HERMANN_OLLAMA_MODELS=/var/lib/ollama
+      - ${HERMANN_OLLAMA_MODELS:-ollama-models}:/models
+    networks: [default, intern]  # default nur für den Download der Modelle, kein Port
   postgres: &postgres
     image: docker.io/pgvector/pgvector:pg17
     restart: unless-stopped
@@ -110,6 +122,7 @@ networks:
 volumes:
   hermann-data:
   pgdata:
+  ollama-models:
   # Namen der bisherigen infrastructure/-Dateien, damit Entwicklungs- und Testdaten erhalten bleiben
   pgdata-dev: { name: infrastructure_pgdata }
   nc-test: { name: infrastructure_nc-test }
