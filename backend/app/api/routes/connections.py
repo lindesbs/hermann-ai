@@ -41,7 +41,8 @@ class ConnectionCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9._-]+$")
     base_url: str | None = Field(None, max_length=500)
     username: str | None = Field(None, max_length=200)
-    secret: str = Field(min_length=1)
+    secret: str | None = Field(None, min_length=1)
+    login_token: str | None = None  # statt username/secret: abgeschlossene Browser-Anmeldung (Nextcloud)
 
     _check_url = field_validator("base_url")(_url)
 
@@ -50,8 +51,29 @@ class ConnectionUpdate(BaseModel):
     base_url: str | None = Field(None, max_length=500)
     username: str | None = Field(None, max_length=200)
     secret: str | None = Field(None, min_length=1)
+    login_token: str | None = None
 
     _check_url = field_validator("base_url")(_url)
+
+
+class LoginStart(BaseModel):
+    base_url: str = Field(max_length=500)
+
+    _check_url = field_validator("base_url")(_url)
+
+
+class LoginPoll(BaseModel):
+    token: str = Field(min_length=1, max_length=500)
+
+
+def _take_login(body) -> None:
+    """login_token → username/secret im Body ersetzen."""
+    if body.login_token:
+        try:
+            body.username, body.secret = connections.take_login(body.login_token)
+        except connections.LoginFlowError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        body.model_fields_set.update({"username", "secret"})
 
 
 async def _get(session, name: str) -> Connection:
@@ -75,6 +97,9 @@ async def list_connections(session: SessionDep):
 
 @router.post("/connections", response_model=ConnectionChecked, status_code=201)
 async def create_connection(body: ConnectionCreate, session: SessionDep):
+    _take_login(body)
+    if not body.secret:
+        raise HTTPException(422, "Das Secret ist erforderlich.")
     url = body.base_url or ("https://github.com" if body.type == "github" else None)
     if url is None:
         raise HTTPException(422, "Die URL ist erforderlich.")
@@ -88,9 +113,30 @@ async def create_connection(body: ConnectionCreate, session: SessionDep):
     return await _checked(session, conn)
 
 
+@router.post("/connections/nextcloud-login")
+async def start_nextcloud_login(body: LoginStart):
+    """Browser-Anmeldung (Login Flow v2): Login-URL im Browser öffnen, dann /poll bis fertig."""
+    try:
+        login_url, token = await connections.start_login_flow(body.base_url)
+    except connections.LoginFlowError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    return {"login_url": login_url, "token": token}
+
+
+@router.post("/connections/nextcloud-login/poll")
+async def poll_nextcloud_login(body: LoginPoll):
+    """{"status": "pending"} oder {"status": "done", "username"}; das App-Passwort bleibt im Backend."""
+    try:
+        username = await connections.poll_login_flow(body.token)
+    except connections.LoginFlowError as exc:
+        raise HTTPException(410, str(exc)) from exc
+    return {"status": "pending"} if username is None else {"status": "done", "username": username}
+
+
 @router.patch("/connections/{name}", response_model=ConnectionChecked)
 async def update_connection(name: str, body: ConnectionUpdate, session: SessionDep):
     conn = await _get(session, name)
+    _take_login(body)
     fields = body.model_fields_set
     if "base_url" in fields and body.base_url:
         conn.base_url = body.base_url

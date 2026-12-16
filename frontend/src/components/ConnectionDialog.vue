@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { api, ApiError } from '../services/api'
 import type { ConnectionInfo, ConnectionInput, ConnectionPatch, ConnectionType } from '../services/api'
 import {
   CONNECTION_TYPES,
@@ -16,7 +17,7 @@ const props = defineProps<{ open: boolean; connection: ConnectionInfo | null; bu
 const emit = defineEmits<{ create: [input: ConnectionInput]; update: [patch: ConnectionPatch]; close: [] }>()
 
 const dialog = ref<HTMLDialogElement>()
-const form = reactive({ type: 'nextcloud' as ConnectionType, name: '', base_url: '', username: '', secret: '' })
+const form = reactive({ type: 'nextcloud' as ConnectionType, name: '', base_url: '', username: '', secret: '', login_token: '' })
 const submitted = ref(false)
 const errors = computed(() => (submitted.value ? validateConnection(form, !!props.connection) : {}))
 const isNextcloud = computed(() => form.type === 'nextcloud')
@@ -33,13 +34,67 @@ watch(
         base_url: c?.base_url ?? '',
         username: c?.username ?? '',
         secret: '',
+        login_token: '',
       })
       submitted.value = false
+      stopLogin()
+      loginError.value = ''
       dialog.value.showModal()
-    } else if (!open && dialog.value.open) dialog.value.close()
+    } else if (!open && dialog.value.open) {
+      stopLogin()
+      dialog.value.close()
+    }
   },
   { flush: 'post' },
 )
+
+// ---- Nextcloud browser login (Login Flow v2): Nextcloud creates the app password itself ----
+const LOGIN_POLL_MS = 2000
+const loginWaiting = ref(false)
+const loginError = ref('')
+let pollTimer: ReturnType<typeof setTimeout> | undefined
+
+function stopLogin() {
+  clearTimeout(pollTimer)
+  loginWaiting.value = false
+}
+onBeforeUnmount(stopLogin)
+
+async function browserLogin() {
+  loginError.value = ''
+  const url = form.base_url.trim()
+  if (!/^https?:\/\//.test(url)) {
+    submitted.value = true
+    return
+  }
+  // Open synchronously in the click handler, otherwise the popup blocker steps in
+  const win = window.open('', '_blank')
+  try {
+    const { login_url, token } = await api.startNextcloudLogin(url)
+    if (win) {
+      win.opener = null
+      win.location.href = login_url
+    } else window.location.assign(login_url)
+    loginWaiting.value = true
+    const poll = async () => {
+      try {
+        const r = await api.pollNextcloudLogin(token)
+        if (!loginWaiting.value) return
+        if (r.status === 'done') {
+          Object.assign(form, { username: r.username, secret: '', login_token: token })
+          stopLogin()
+        } else pollTimer = setTimeout(poll, LOGIN_POLL_MS)
+      } catch (e) {
+        stopLogin()
+        loginError.value = e instanceof ApiError ? e.detail : String(e)
+      }
+    }
+    pollTimer = setTimeout(poll, LOGIN_POLL_MS)
+  } catch (e) {
+    win?.close()
+    loginError.value = e instanceof ApiError ? e.detail : String(e)
+  }
+}
 
 /** Prefill github.com for GitHub; drop that default again when switching away. */
 function onTypeChange() {
@@ -101,6 +156,21 @@ function submit() {
         }}
       </small>
 
+      <div v-if="isNextcloud" class="browser-login">
+        <p v-if="form.login_token" class="muted" role="status">
+          ✓ Angemeldet als <strong>{{ form.username }}</strong>. Nextcloud hat für Hermann ein eigenes App-Passwort angelegt,
+          es wird beim Speichern übernommen.
+        </p>
+        <template v-else>
+          <button type="button" :disabled="loginWaiting" @click="browserLogin">Im Browser anmelden</button>
+          <small class="muted" role="status">
+            {{ loginWaiting ? 'Warte auf die Anmeldung im neuen Tab …' : 'oder Benutzername und App-Passwort unten eingeben' }}
+          </small>
+          <small v-if="loginError" class="field-error" role="alert">{{ loginError }}</small>
+        </template>
+      </div>
+
+      <template v-if="!form.login_token">
       <label for="conn-user">
         Benutzername <span v-if="!isNextcloud" class="muted">(optional, wird bei der Prüfung ermittelt)</span>
       </label>
@@ -130,6 +200,7 @@ function submit() {
         {{ errors.secret ?? SECRET_HINT[form.type] }}
         <template v-if="!errors.secret"> Wird nur gespeichert, nie wieder angezeigt.</template>
       </small>
+      </template>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div class="actions">

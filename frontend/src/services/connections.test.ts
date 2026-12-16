@@ -13,6 +13,13 @@ const form = (extra: Partial<ConnectionForm> = {}): ConnectionForm => ({
 })
 
 describe('connection helpers', () => {
+  it('browser login replaces username and secret', () => {
+    const f = form({ username: '', secret: '', login_token: 'tok' })
+    expect(validateConnection(f)).toEqual({})
+    expect(connectionInput(f)).toEqual({ type: 'nextcloud', name: 'nextcloud', base_url: 'https://cloud.example.org', login_token: 'tok' })
+    expect(connectionPatch({ base_url: 'https://cloud.example.org', username: 'ich' }, f)).toEqual({ login_token: 'tok' })
+  })
+
   it('validates the create form per contract', () => {
     expect(validateConnection(form())).toEqual({})
     expect(validateConnection(form({ name: 'mit leerzeichen' })).name).toMatch(/Buchstaben/)

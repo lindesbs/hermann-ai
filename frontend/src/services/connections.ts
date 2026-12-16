@@ -31,6 +31,8 @@ export interface ConnectionForm {
   base_url: string
   username: string
   secret: string
+  /** Set after a completed browser login (Nextcloud); replaces username/secret. */
+  login_token?: string
 }
 
 /** Server strips a trailing slash; do the same so an unchanged URL doesn't count as a change. */
@@ -44,22 +46,24 @@ export function validateConnection(f: ConnectionForm, editing = false): Partial<
     if (!name) e.name = 'Bitte einen Namen eingeben.'
     else if (name.length > 100 || !/^[A-Za-z0-9._-]+$/.test(name))
       e.name = 'Nur Buchstaben, Ziffern, Punkt, Unterstrich und Bindestrich (max. 100 Zeichen).'
-    if (!f.secret) e.secret = f.type === 'nextcloud' ? 'Bitte das App-Passwort eingeben.' : 'Bitte das Token eingeben.'
+    if (!f.secret && !f.login_token) e.secret = f.type === 'nextcloud' ? 'Bitte das App-Passwort eingeben.' : 'Bitte das Token eingeben.'
   }
   const url = f.base_url.trim()
   if (!url) {
     if (f.type !== 'github') e.base_url = 'Bitte die Adresse eingeben.'
   } else if (!/^https?:\/\//.test(url)) e.base_url = 'Die Adresse muss mit http:// oder https:// beginnen.'
-  if (f.type === 'nextcloud' && !f.username.trim()) e.username = 'Bitte den Nextcloud-Benutzernamen eingeben.'
+  if (f.type === 'nextcloud' && !f.login_token && !f.username.trim()) e.username = 'Bitte den Nextcloud-Benutzernamen eingeben.'
   return e
 }
 
 export function connectionInput(f: ConnectionForm): ConnectionInput {
-  const input: ConnectionInput = { type: f.type, name: f.name.trim(), secret: f.secret }
+  const input: ConnectionInput = { type: f.type, name: f.name.trim() }
+  if (f.login_token) input.login_token = f.login_token
+  else input.secret = f.secret
   const url = normUrl(f.base_url)
   const username = f.username.trim()
   if (url) input.base_url = url
-  if (username) input.username = username
+  if (username && !f.login_token) input.username = username
   return input
 }
 
@@ -69,7 +73,8 @@ export function connectionPatch(c: Pick<ConnectionInfo, 'base_url' | 'username'>
   const url = normUrl(f.base_url)
   const username = f.username.trim()
   if (url && url !== normUrl(c.base_url)) patch.base_url = url
-  if (username && username !== (c.username ?? '')) patch.username = username
-  if (f.secret) patch.secret = f.secret
+  if (username && !f.login_token && username !== (c.username ?? '')) patch.username = username
+  if (f.login_token) patch.login_token = f.login_token
+  else if (f.secret) patch.secret = f.secret
   return patch
 }

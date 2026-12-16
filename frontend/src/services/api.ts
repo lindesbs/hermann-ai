@@ -249,7 +249,9 @@ export interface ConnectionInput {
   name: string
   base_url?: string
   username?: string
-  secret: string
+  /** Either secret or login_token (completed Nextcloud browser login; the server holds the app password). */
+  secret?: string
+  login_token?: string
 }
 
 /** Only changed fields; a missing secret stays unchanged. */
@@ -257,7 +259,10 @@ export interface ConnectionPatch {
   base_url?: string
   username?: string
   secret?: string
+  login_token?: string
 }
+
+export type NextcloudLoginPoll = { status: 'pending' } | { status: 'done'; username: string }
 
 // ---- MCP-Server (ADR-0012, docs/development/mcp.md) ----
 export type McpTransport = 'stdio' | 'http'
@@ -684,6 +689,10 @@ export const api = {
   createConnection: (input: ConnectionInput) => json<ConnectionInfo>('/connections', post(input)),
   updateConnection: (name: string, patch: ConnectionPatch) =>
     json<ConnectionInfo>(`/connections/${encodeURIComponent(name)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  /** Nextcloud Login Flow v2: open login_url in the browser, then poll with the token. */
+  startNextcloudLogin: (base_url: string) =>
+    json<{ login_url: string; token: string }>('/connections/nextcloud-login', post({ base_url })),
+  pollNextcloudLogin: (token: string) => json<NextcloudLoginPoll>('/connections/nextcloud-login/poll', post({ token })),
   testConnection: (name: string) => json<ConnectionInfo>(`/connections/${encodeURIComponent(name)}/test`, post()),
   deleteConnection: async (name: string): Promise<void> => {
     await call(`/connections/${encodeURIComponent(name)}`, { method: 'DELETE' })

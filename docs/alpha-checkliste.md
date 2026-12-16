@@ -48,6 +48,8 @@ was er angelegt hat (Namen beginnen mit „E2E“ oder „e2e-“).
       Bearbeiten, richtiges App-Passwort eintragen → „Verbunden“. „Prüfen“ aktualisiert „Zuletzt geprüft“.
 - [ ] 3.2 Forgejo- oder GitHub-Verbindung mit Token → „Verbunden“, der Benutzername wird angezeigt.
 - [ ] 3.3 Leer speichern zeigt die Pflichtfelder; ein doppelter Name wird abgelehnt; eine Verbindung entfernen.
+- [ ] 3.4 Nextcloud „Im Browser anmelden“: neuer Tab, dort anmelden und „Zugriff gewähren“ → Dialog zeigt
+      „Angemeldet als …“, Speichern → „Verbunden“; in Nextcloud steht unter Sicherheit ein Gerät „Hermann“.
 
 ## 4 Wissen
 

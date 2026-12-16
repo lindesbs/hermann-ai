@@ -23,8 +23,10 @@ nur geschrieben, **nie** zurückgegeben. Alle Routen brauchen den Bearer-Token.
 | Methode | Pfad | Body | Antwort |
 |---|---|---|---|
 | GET | `/connections` | – | `Connection[]` (ohne `check_error`), nach Name sortiert |
-| POST | `/connections` | `{type, name, base_url?, username?, secret}` | 201 `Connection` (inkl. Prüfergebnis) |
-| PATCH | `/connections/{name}` | `{base_url?, username?, secret?}` – nur geänderte Felder | 200 `Connection` (neu geprüft) |
+| POST | `/connections` | `{type, name, base_url?, username?, secret \| login_token}` | 201 `Connection` (inkl. Prüfergebnis) |
+| PATCH | `/connections/{name}` | `{base_url?, username?, secret?, login_token?}` – nur geänderte Felder | 200 `Connection` (neu geprüft) |
+| POST | `/connections/nextcloud-login` | `{base_url}` | 200 `{login_url, token}`; Nextcloud nicht erreichbar → **502** |
+| POST | `/connections/nextcloud-login/poll` | `{token}` | 200 `{status: "pending"}` oder `{status: "done", username}`; abgelaufen → **410** |
 | POST | `/connections/{name}/test` | – | 200 `Connection` |
 | DELETE | `/connections/{name}` | – | 204 |
 
@@ -34,6 +36,11 @@ Regeln:
   (Standard `https://github.com`), sonst Pflicht → **422**.
 - `username`: bei `nextcloud` Pflicht → **422**.
 - `secret`: nicht leer → **422**.
+- **Anmeldung im Browser (Nextcloud Login Flow v2):** Das Backend startet den Flow, die Oberfläche öffnet
+  `login_url` in einem neuen Tab und fragt alle 2 s `poll` ab. Nach „Zugriff gewähren“ legt Nextcloud ein eigenes
+  App-Passwort („Hermann“) an; es bleibt im Backend (Speicher des API-Prozesses, 20 min gültig) und wird mit
+  `login_token` statt `username`/`secret` beim Speichern eingelöst (einmalig; unbekannt/verbraucht → **422**). Die
+  Nextcloud-Adresse muss dafür vom Browser **und** vom Backend erreichbar sein.
 - Eine fehlgeschlagene Prüfung ist **kein** HTTP-Fehler: die Verbindung wird gespeichert, `status = "error"`,
   `check_error` enthält den Grund.
 - DELETE einer Verbindung, die von Projekten oder Wissensquellen benutzt wird → **409** mit Meldung, die die

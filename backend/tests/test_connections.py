@@ -67,3 +67,41 @@ async def test_delete_in_use(auth, session):
 async def test_requires_token(client):
     assert (await client.get("/connections")).status_code == 401
     assert (await client.post("/connections", json={})).status_code == 401
+
+
+async def test_nextcloud_browser_login(auth, session, monkeypatch):
+    import httpx
+
+    granted = False
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/index.php/login/v2":
+            assert req.headers["user-agent"] == "Hermann"
+            return httpx.Response(200, json={"poll": {"token": "tok", "endpoint": "https://nc.test/login/v2/poll"},
+                                             "login": "https://nc.test/login/v2/flow/abc"})
+        assert req.url.path == "/login/v2/poll" and b"token=tok" in req.content
+        if not granted:
+            return httpx.Response(404)
+        return httpx.Response(200, json={"server": "https://nc.test", "loginName": "anna", "appPassword": "app-pw"})
+
+    monkeypatch.setattr(connections, "_client", lambda: httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), headers={"User-Agent": "Hermann"}))
+    r = await auth.post("/connections/nextcloud-login", json={"base_url": "https://nc.test/"})
+    assert r.json() == {"login_url": "https://nc.test/login/v2/flow/abc", "token": "tok"}
+    assert (await auth.post("/connections/nextcloud-login/poll", json={"token": "tok"})).json() == {"status": "pending"}
+    granted = True
+    r = await auth.post("/connections/nextcloud-login/poll", json={"token": "tok"})
+    assert r.json() == {"status": "done", "username": "anna"} and "app-pw" not in r.text
+
+    r = await auth.post("/connections", json={"type": "nextcloud", "name": "nc", "base_url": UNREACHABLE,
+                                              "login_token": "tok"})
+    assert r.status_code == 201 and r.json()["username"] == "anna"
+    row = await session.scalar(select(Connection).where(Connection.name == "nc"))
+    assert crypto.decrypt(row.secret_encrypted) == "app-pw"
+    # verbraucht bzw. unbekannt
+    r = await auth.post("/connections", json={"type": "nextcloud", "name": "nc2", "base_url": UNREACHABLE,
+                                              "login_token": "tok"})
+    assert r.status_code == 422
+    assert (await auth.post("/connections/nextcloud-login/poll", json={"token": "tok"})).status_code == 410
+    assert (await auth.post("/connections", json={"type": "nextcloud", "name": "nc3", "base_url": UNREACHABLE,
+                                                   "username": "x"})).status_code == 422

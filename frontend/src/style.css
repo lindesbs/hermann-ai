@@ -196,6 +196,8 @@ hr { border: none; border-top: 1px solid var(--border); margin: 0.75rem 0; }
 .empty-groups { margin-top: 1.25rem; }
 .memory-dialog .field-error { color: var(--danger); }
 .memory-dialog textarea { resize: vertical; }
+.browser-login { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.25rem 0; }
+.browser-login p { margin: 0; }
 
 /* Wissen */
 button.link { background: transparent; border: none; padding: 0; color: var(--accent); text-align: left; text-decoration: underline; }

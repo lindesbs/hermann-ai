@@ -17,7 +17,13 @@ function envFile(name: string): Record<string, string> {
 
 const nc = envFile('.env.nctest')
 const fj = envFile('.env.fjtest')
-export const NC = { url: nc.HERMANN_TEST_NC_URL, user: nc.HERMANN_TEST_NC_USER, password: nc.HERMANN_TEST_NC_PASSWORD }
+export const NC = {
+  url: nc.HERMANN_TEST_NC_URL,
+  user: nc.HERMANN_TEST_NC_USER,
+  password: nc.HERMANN_TEST_NC_PASSWORD, // App-Passwort
+  // Web-Anmeldung (3.4) geht nur mit dem echten Passwort; Standard aus docker-compose.yml (nextcloud-test)
+  loginPassword: nc.HERMANN_TEST_NC_LOGIN_PASSWORD ?? 'hermann-test-admin',
+}
 export const FJ = { url: fj.HERMANN_TEST_FJ_URL, user: fj.HERMANN_TEST_FJ_USER, token: fj.HERMANN_TEST_FJ_TOKEN }
 
 /** Aufgabenkalender für 6.x (der Standardkalender der Testinstanz kann keine Aufgaben). */
