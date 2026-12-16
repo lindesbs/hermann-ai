@@ -58,10 +58,9 @@ def get_parakeet():
         if _parakeet is None:
             import onnx_asr
 
-            # CPU (INT8): gemessen so schnell wie CUDA, lässt den VRAM für Ollama frei (ADR-0013)
-            _parakeet = onnx_asr.load_model(
-                settings.parakeet_model, quantization="int8", providers=["CPUExecutionProvider"]
-            )
+            # CPU: lässt den VRAM für Ollama frei (ADR-0013). Kein INT8 – liefert mit onnxruntime 1.32 nur Unsinn
+            # („Hollow have mistraed.“), FP32 ist ebenso schnell (0,3 s für 4 s Audio).
+            _parakeet = onnx_asr.load_model(settings.parakeet_model, providers=["CPUExecutionProvider"])
             _vad = onnx_asr.load_vad("silero", providers=["CPUExecutionProvider"])
     return _parakeet, _vad
 

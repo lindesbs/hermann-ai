@@ -41,7 +41,11 @@ def wanted(rel: str, size: int | None, include: list[str], exclude: list[str]) -
     if not supported(rel):
         return False
     name = parts[-1]
-    match = lambda patterns: any(fnmatch.fnmatch(rel, p) or fnmatch.fnmatch(name, p) for p in patterns)
+    # „**/“ soll auch Dateien direkt im Wurzelordner treffen (fnmatch verlangt sonst ein „/“)
+    match = lambda patterns: any(
+        fnmatch.fnmatch(rel, p) or fnmatch.fnmatch(name, p) or (p.startswith("**/") and fnmatch.fnmatch(rel, p[3:]))
+        for p in patterns
+    )
     if exclude and match(exclude):
         return False
     return not include or match(include)

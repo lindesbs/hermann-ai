@@ -600,3 +600,10 @@ async def test_real_embeddings_german_corpus(session, tmp_path):
         hits = await knowledge.search(session, query, limit=3)
         assert hits and hits[0].path == expected, (query, [(h.path, h.score) for h in hits])
     assert await knowledge._vector_ranks(session, "Wer gewann die Fußball-WM 1954?", None) == []
+
+
+def test_glob_doppelstern_trifft_auch_wurzeldateien():
+    assert files.wanted("heizung.md", 10, ["**/*.md"], [])
+    assert files.wanted("a/b/heizung.md", 10, ["**/*.md"], [])
+    assert not files.wanted("heizung.pdf", 10, ["**/*.md"], [])
+    assert not files.wanted("heizung.md", 10, [], ["**/*.md"])

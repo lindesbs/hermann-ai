@@ -16,6 +16,10 @@ Nachbearbeitung durch ein kleines LLM.
   Modulname). In einer Test-Umgebung war CUDA mit dem INT8-Modell nicht schneller (0,2–0,3 s für 5 s Audio wie
   CPU, 3 s statt 4 s für 72 s); das FP32-Modell lädt mit onnxruntime 1.32 nicht aus dem HF-Cache. CPU lässt den
   VRAM für Ollama frei.
+- **Nachtrag 16.12.2026: FP32 statt INT8.** Das INT8-Modell liefert mit onnxruntime 1.32 / onnx-asr 0.13 nur Unsinn
+  („Hallo Hermann …“ → „Hollow have mistraed.“; gefunden beim E2E-Test der Spracheingabe, `test_roundtrip` schlug
+  fehl). FP32 lädt inzwischen aus dem HF-Cache, erkennt korrekt und ist gleich schnell (0,33 s für 4,4 s Audio, CPU);
+  Kosten: größerer Download und mehr RAM.
 - **Lange Aufnahmen:** ab 180 s Silero-VAD-Abschnitte (`model.with_vad`); ein Durchlauf scheitert ab ~9 min und
   wird quadratisch langsamer, VAD-Abschnitte erkennen bei kurzen Aufnahmen aber schlechter (gemessen).
 - **Nachbearbeitung** (`app/speech/cleanup.py`): Prompts und Few-Shots aus Smusso unverändert, Transkript in

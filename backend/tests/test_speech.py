@@ -25,7 +25,7 @@ whisper_cached = any(
 )
 needs_whisper = pytest.mark.skipif(not whisper_cached, reason="Whisper-Modell nicht im HF-Cache")
 parakeet_cached = isinstance(
-    try_to_load_from_cache("istupakov/parakeet-tdt-0.6b-v3-onnx", "encoder-model.int8.onnx"), str
+    try_to_load_from_cache("istupakov/parakeet-tdt-0.6b-v3-onnx", "encoder-model.onnx"), str
 )
 needs_parakeet = pytest.mark.skipif(not parakeet_cached, reason="Parakeet-Modell nicht im HF-Cache")
 

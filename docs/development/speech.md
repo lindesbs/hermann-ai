@@ -4,12 +4,13 @@ Code: `backend/app/speech/` (`stt.py`, `cleanup.py`, `tts.py`), Routen: `backend
 (Vertrag: `api-contract.md`, Abschnitt „Sprache (Phase 2)“), Tests: `backend/tests/test_speech.py`, `test_speech_cleanup.py`.
 
 ## Modelle
-- **STT (Standard, ADR-0013):** Parakeet TDT 0.6B v3 über `onnx-asr` (`HERMANN_PARAKEET_MODEL`), INT8 auf der
-  CPU, wird beim ersten Aufruf in den HF-Cache geladen (~640 MB, dazu Silero-VAD ~2 MB). Satzzeichen und
+- **STT (Standard, ADR-0013):** Parakeet TDT 0.6B v3 über `onnx-asr` (`HERMANN_PARAKEET_MODEL`), FP32 auf der
+  CPU (INT8 erkennt mit onnxruntime 1.32 nur Unsinn, ADR-0013), wird beim ersten Aufruf in den HF-Cache geladen
+  (dazu Silero-VAD ~2 MB). Satzzeichen und
   Groß-/Kleinschreibung kommen vom Modell; die Sprache erkennt es selbst (`language` wird nur durchgereicht),
   Hotwords gibt es nicht. Aufnahmen über 180 s werden per VAD in Abschnitte geteilt (ein Durchlauf scheitert ab
   ~9 min). `HERMANN_STT_ENGINE=whisper` schaltet auf faster-whisper zurück.
-  GPU: bewusst nicht – `onnxruntime-gpu` kollidiert mit Pipers `onnxruntime`, und INT8 war auf CUDA nicht schneller.
+  GPU: bewusst nicht – `onnxruntime-gpu` kollidiert mit Pipers `onnxruntime`, und CUDA war nicht schneller.
 - **STT (Option):** faster-whisper `settings.whisper_model` (Standard `large-v3-turbo`), CUDA float16, `beam_size=5`,
   `vad_filter=True`. Wird beim ersten `/speech/transcribe` geladen (Singleton) und bleibt im Speicher.
   Belegt ~2 GB VRAM. Eine Transkription gleichzeitig (Lock), läuft per `asyncio.to_thread`.
